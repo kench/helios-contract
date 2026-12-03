@@ -8,6 +8,7 @@ use smithy.framework#ValidationException
 use smithy.test#httpRequestTests
 use tv.kenley.helios.contract#DateTime
 use tv.kenley.helios.contract#DeviceId
+use tv.kenley.helios.contract#DeviceName
 use tv.kenley.helios.contract#DeviceNotFound
 use tv.kenley.helios.contract#DeviceRole
 use tv.kenley.helios.contract#DeviceStatus
@@ -51,6 +52,8 @@ resource Device {
         Stream
     ]
     operations: [
+        SetDeviceName
+        DeleteDeviceName
         ListInputs
         ListProfiles
         GetDeviceLocation
@@ -114,6 +117,73 @@ operation GetDevice {
 
         /// Each module's state from the `helios` shadow, by module name.
         modules: ModuleStateMap
+    }
+
+    errors: [
+        DeviceNotFound
+    ]
+}
+
+/// Names a device, or renames it: a label for people in the device's record (DeviceName), shown
+/// by the Helios console and Workbench. It changes only the cloud's record, not the device, so
+/// the device needn't be online. Idempotent: the same name again changes nothing.
+@idempotent
+@httpRequestTests([
+    {
+        id: "SetADeviceName"
+        documentation: "The name is in the body, so any characters DeviceName allows work."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/name"
+        body: """
+            {
+              "name": "Orange Pi / backpack"
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            name: "Orange Pi / backpack"
+        }
+    }
+])
+@http(method: "PUT", uri: "/v1/control/devices/{deviceId}/name", code: 200)
+operation SetDeviceName {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        name: DeviceName
+    }
+
+    output := {
+        /// The device with its new name.
+        @required
+        device: DeviceSummary
+    }
+
+    errors: [
+        DeviceNotFound
+    ]
+}
+
+/// Removes a device's name, so clients show its thing name or device ID again. Removing a name
+/// the device doesn't have succeeds.
+@idempotent
+@http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/name", code: 200)
+operation DeleteDeviceName {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+    }
+
+    output := {
+        /// The device without a name.
+        @required
+        device: DeviceSummary
     }
 
     errors: [
@@ -936,6 +1006,10 @@ structure DeviceSummary {
 
     @required
     thingName: ThingName
+
+    /// Its name for people (SetDeviceName), if it has one. Clients show this when it's there,
+    /// and the thing name or device ID when it isn't.
+    name: DeviceName
 
     @required
     role: DeviceRole

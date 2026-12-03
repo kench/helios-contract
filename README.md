@@ -87,6 +87,12 @@ AWS ones. In practice that means:
   IPv4 check, and whether each SRTLA bond has it bonded or in standby. Public addresses are
   personal data: returned only with `?includePublicAddresses=true`, never logged.
   `sharesPublicAddressWith` (interface names) is always returned.
+- A device's `name` (`DeviceName`) is a label for people in the device's record, not an
+  identifier: two devices may share one, and clients identify devices by `deviceId`. Operators
+  set it with `SetDeviceName` (`PUT …/name`) and remove it with `DeleteDeviceName`; both change
+  only the cloud's record, so the device needn't be online. Clients show the name when there is
+  one, and the thing name or device ID otherwise. The admin API's `RegisterDevice` and
+  `UpdateDevice` can set it too.
 - Control API unions (`Source`, `Input`, `BitrateSetting`) are objects with one member, for
   example `{"rtmp": {"key": "ingest"}}`; `{"profileDefault": {}}` clears a bitrate override.
 - `DestinationUrl` is an SRT or SRTLA URL only (`srt://host:port?streamid=…&latency=…&passphrase=…`,
