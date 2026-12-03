@@ -22,6 +22,13 @@ string InterfaceName
 @pattern("^[a-zA-Z0-9:_-]+$")
 string ThingName
 
+/// A device's name for people, for example "Orange Pi backpack": a label in the device's
+/// record, not an identifier (two devices may share one; the device ID identifies it). 1 to 64
+/// characters, no control characters, and no spaces at either end.
+@length(min: 1, max: 64)
+@pattern("^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$")
+string DeviceName
+
 /// Service-generated device ID: "d-" followed by a ULID.
 @pattern("^d-[0-9A-HJKMNP-TV-Z]{26}$")
 string DeviceId

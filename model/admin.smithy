@@ -65,6 +65,9 @@ operation RegisterDevice {
 
         /// Leave out to use the service's default settings for its environment.
         aws: AwsSettings
+
+        /// Its name for people; operators can change it with the Control API's SetDeviceName.
+        name: DeviceName
     }
 
     output := {
@@ -119,6 +122,10 @@ operation UpdateDevice {
 
         /// true requires a registered challenge key.
         challengeRequired: Boolean
+
+        /// A new name for people. Left out, the name is unchanged; the Control API's
+        /// DeleteDeviceName removes one.
+        name: DeviceName
     }
 
     output := {
@@ -344,6 +351,9 @@ structure DeviceDescription {
 
     @required
     thingName: ThingName
+
+    /// Its name for people, if it has one.
+    name: DeviceName
 
     @required
     role: DeviceRole
