@@ -155,11 +155,19 @@ def display_idle(args):
     setting(screen)(args["idle"])
 
 
+def power(args):
+    members(args, ["force"])
+    if "force" in args:
+        require(isinstance(args["force"], bool), "force is a boolean")
+
+
 COMMANDS = {
     "helios-stream-start-v1": stream_only,
     "helios-stream-stop-v1": stream_only,
     "helios-stream-update-v1": update,
     "helios-display-idle-v1": display_idle,
+    "helios-power-reboot-v1": power,
+    "helios-power-poweroff-v1": power,
 }
 
 

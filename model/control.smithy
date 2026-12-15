@@ -61,6 +61,8 @@ resource Device {
         ListWifiNetworks
         SetWifiNetwork
         DeleteWifiNetwork
+        RebootDevice
+        PowerOffDevice
     ]
 }
 
@@ -688,6 +690,90 @@ operation DeleteWifiNetwork {
         DeviceUnreachable
         WifiNetworkRefused
     ]
+}
+
+// --- Power ---------------------------------------------------------------------------------
+
+/// Restarts the device (an AWS IoT command execution, helios-power-reboot-v1, Helios's
+/// power.reboot). The response comes once the device has taken it; it restarts a few seconds
+/// later (`at`) and reconnects when it's back, usually within a couple of minutes. It refuses
+/// while any of its streams is live, unless `force` is true: then those streams stop and start
+/// again after the restart if they're still wanted live. Sending it again while the restart is
+/// on its way changes nothing. The device must be online: if it doesn't answer in time, the call
+/// fails with DeviceUnreachable and nothing is changed. Not retried by the service, and callers
+/// shouldn't retry it blindly either: a timed-out request may have restarted the device.
+@httpRequestTests([
+    {
+        id: "RebootADeviceWithLiveStreams"
+        documentation: "force is in the body."
+        protocol: restJson1
+        method: "POST"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/reboot"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "force": true
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            force: true
+        }
+    }
+])
+@http(method: "POST", uri: "/v1/control/devices/{deviceId}/reboot", code: 202)
+operation RebootDevice {
+    input: DevicePowerInput
+
+    output: DevicePowerOutput
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        DevicePowerRefused
+    ]
+}
+
+/// Shuts the device down and turns it off (helios-power-poweroff-v1, Helios's power.poweroff),
+/// as RebootDevice does but without coming back: someone has to turn it on again by hand, so
+/// clients ask the person first. The same refusal, timing and retry advice as RebootDevice.
+@http(method: "POST", uri: "/v1/control/devices/{deviceId}/power-off", code: 202)
+operation PowerOffDevice {
+    input: DevicePowerInput
+
+    output: DevicePowerOutput
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        DevicePowerRefused
+    ]
+}
+
+structure DevicePowerInput {
+    @required
+    @httpLabel
+    deviceId: DeviceId
+
+    /// Go ahead even if streams are live: they stop when the device goes down.
+    force: Boolean = false
+}
+
+structure DevicePowerOutput {
+    /// What the device is doing: `reboot` or `poweroff`. If another power command was already on
+    /// its way, it's that one's.
+    @required
+    action: DevicePowerAction
+
+    /// When the device goes down, by its clock.
+    @required
+    at: DateTime
+}
+
+enum DevicePowerAction {
+    REBOOT = "reboot"
+    POWEROFF = "poweroff"
 }
 
 // --- Streams -------------------------------------------------------------------------------
@@ -1606,6 +1692,25 @@ structure RefusedSetting {
     /// Why, for people.
     @required
     reason: String
+}
+
+/// The device refused to go down and changed nothing: streams are live (send `force` to go
+/// ahead anyway), or its Helios has no power commands.
+@error("client")
+@httpError(409)
+structure DevicePowerRefused {
+    message: String
+
+    /// streams_live or unsupported.
+    @required
+    reason: String
+
+    /// The live streams, when the reason is streams_live.
+    liveStreams: StreamIdList
+}
+
+list StreamIdList {
+    member: StreamId
 }
 
 /// The device didn't answer the command in time: it may be offline.
