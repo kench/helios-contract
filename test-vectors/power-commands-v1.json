@@ -1,0 +1,103 @@
+{
+  "description": "Arguments of the power commands (model/device.smithy, HeliosDeviceCommands) as the device receives them: the JSON inside the request's base64 `args`. Helios must accept every valid case and refuse every invalid one as INVALID_MESSAGE, changing nothing (and not going down); the cloud must produce valid cases only.",
+  "cases": [
+    {
+      "name": "a restart with no arguments",
+      "command": "helios-power-reboot-v1",
+      "args": {},
+      "valid": true
+    },
+    {
+      "name": "a forced restart",
+      "command": "helios-power-reboot-v1",
+      "args": {
+        "force": true
+      },
+      "valid": true
+    },
+    {
+      "name": "a restart that respects live streams",
+      "command": "helios-power-reboot-v1",
+      "args": {
+        "force": false
+      },
+      "valid": true
+    },
+    {
+      "name": "a restart with force as a string",
+      "command": "helios-power-reboot-v1",
+      "args": {
+        "force": "true"
+      },
+      "valid": false
+    },
+    {
+      "name": "a restart with a null force",
+      "command": "helios-power-reboot-v1",
+      "args": {
+        "force": null
+      },
+      "valid": false
+    },
+    {
+      "name": "a restart with a delay, which the device chooses",
+      "command": "helios-power-reboot-v1",
+      "args": {
+        "delay_s": 60
+      },
+      "valid": false
+    },
+    {
+      "name": "a power-off with no arguments",
+      "command": "helios-power-poweroff-v1",
+      "args": {},
+      "valid": true
+    },
+    {
+      "name": "a forced power-off",
+      "command": "helios-power-poweroff-v1",
+      "args": {
+        "force": true
+      },
+      "valid": true
+    },
+    {
+      "name": "a power-off that respects live streams",
+      "command": "helios-power-poweroff-v1",
+      "args": {
+        "force": false
+      },
+      "valid": true
+    },
+    {
+      "name": "a power-off with force as a string",
+      "command": "helios-power-poweroff-v1",
+      "args": {
+        "force": "true"
+      },
+      "valid": false
+    },
+    {
+      "name": "a power-off with a null force",
+      "command": "helios-power-poweroff-v1",
+      "args": {
+        "force": null
+      },
+      "valid": false
+    },
+    {
+      "name": "a power-off with a delay, which the device chooses",
+      "command": "helios-power-poweroff-v1",
+      "args": {
+        "delay_s": 60
+      },
+      "valid": false
+    },
+    {
+      "name": "arguments that aren't an object",
+      "command": "helios-power-reboot-v1",
+      "args": [],
+      "valid": false
+    }
+  ]
+}

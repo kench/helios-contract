@@ -7,6 +7,7 @@ use tv.kenley.helios.control#ProfileName
 use tv.kenley.helios.control#Source
 use tv.kenley.helios.control#SourceCeilingPercent
 use tv.kenley.helios.control#StreamId
+use tv.kenley.helios.contract#DateTime
 
 /// The commands the cloud sends to a device, and the device's answers (LLD 2, section 7.3; the
 /// page "Helios - State Management: Tenets and Practices"). Not an HTTP API: each operation is
@@ -30,6 +31,8 @@ service HeliosDeviceCommands {
         StreamStop
         StreamUpdate
         DisplayIdle
+        PowerReboot
+        PowerPoweroff
     ]
 }
 
@@ -236,6 +239,58 @@ enum MessageSeverity {
 enum ResultOutcome {
     ACCEPTED = "accepted"
     REJECTED = "rejected"
+}
+
+// --- power ---------------------------------------------------------------------------------
+
+/// `helios-power-reboot-v1` (Helios's `power.reboot`): restarts the device. Helios answers
+/// first, then restarts the device a few seconds later (`at`), so the answer always gets out.
+/// It refuses while a stream is live (wanted live or running) unless `force` is set; a refusal
+/// is in the output and changes nothing. A command that arrives while a restart or power-off is
+/// already on its way gets the same answer and changes nothing. Every device type has it.
+operation PowerReboot {
+    input: PowerInput
+
+    output: PowerOutput
+}
+
+/// `helios-power-poweroff-v1` (Helios's `power.poweroff`): shuts the device down and turns it
+/// off, as `power.reboot` does but without coming back: someone has to turn it on again by
+/// hand. The same refusal and timing as `power.reboot`.
+operation PowerPoweroff {
+    input: PowerInput
+
+    output: PowerOutput
+}
+
+structure PowerInput {
+    /// Go ahead even if streams are live: they stop when the device goes down.
+    force: Boolean = false
+}
+
+structure PowerOutput {
+    /// Whether the device is going down. False only when it refused.
+    @required
+    accepted: Boolean
+
+    /// When the device goes down (about 5 seconds after it answers). Present when accepted.
+    at: DateTime
+
+    /// The action on its way: `reboot` or `poweroff`. Present when accepted; for a command that
+    /// arrived while another was on its way, it's the first one's.
+    action: PowerAction
+
+    /// The live streams. Present only when the device refused because of them.
+    live_streams: LiveStreamList
+}
+
+enum PowerAction {
+    REBOOT = "reboot"
+    POWEROFF = "poweroff"
+}
+
+list LiveStreamList {
+    member: StreamId
 }
 
 /// A secret sealed to the device (LLD 3, section 10.7): HPKE base mode, DHKEM(P-256,
