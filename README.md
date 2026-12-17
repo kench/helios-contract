@@ -10,7 +10,7 @@ source of truth for:
   agents see devices and their streams and start, stop and adjust them (HLD section 7.3),
 - the **challenge test vectors**, used by both sides to test the signed bootstrap challenge,
 - the **device commands** (`HeliosDeviceCommands`, namespace `tv.kenley.helios.device`): the
-  AWS IoT commands the cloud sends a device (stream start, stop and update; the display's idle
+  AWS IoT commands the cloud sends a device (stream start, stop, update and status; the display's idle
   screen; reboot and power-off) and its answers, with argument test vectors. Writes
   to a device are commands, its shadows reported-only (Notion: *Helios - State Management:
   Tenets and Practices*). The reported shadows' shapes come later.
@@ -30,7 +30,7 @@ model/
   bootstrap.smithy   device API: Bootstrap, AnswerChallenge, plus protocol tests
   admin.smithy       admin API: the Device resource and its operations
   control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream resource
-  device.smithy      device commands: stream start, stop and update, display idle, power (not an HTTP API)
+  device.smithy      device commands: stream start, stop, update and status, display idle, power (not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
 test-vectors/
   challenge-v1.json  challenge message, digest and signature vectors (TEST KEY ONLY)
@@ -76,6 +76,10 @@ AWS ones. In practice that means:
   request sets `force`, giving `DevicePowerRefused` (409, `reason` `streams_live` with
   `liveStreams`, or `unsupported` for a Helios without them). They aren't retried: a timed-out
   request may have taken the device down. A powered-off device comes back only by hand.
+- `GetStreamStatus` is an AWS IoT command execution too (`helios-stream-status-v1`; Helios's
+  `stream.status`, since Helios 0.2.0): it asks the device for the stream as it is now, with its
+  encoder's recent log lines, and changes nothing. It fails with `DeviceUnreachable` if the
+  device doesn't answer in time.
 - Wi-Fi changes (`SetWifiNetwork`, `DeleteWifiNetwork`) are the exception: they're AWS IoT
   command executions (`helios-net-wifi-set`, `helios-net-wifi-remove`; Helios's `net.wifi.set`
   and `net.wifi.remove`) and return 200 once the device answers, because the passphrase is a

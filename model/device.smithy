@@ -3,10 +3,12 @@ $version: "2"
 namespace tv.kenley.helios.device
 
 use tv.kenley.helios.control#BitrateKbps
+use tv.kenley.helios.control#LogLines
 use tv.kenley.helios.control#ProfileName
 use tv.kenley.helios.control#Source
 use tv.kenley.helios.control#SourceCeilingPercent
 use tv.kenley.helios.control#StreamId
+use tv.kenley.helios.control#StreamState
 use tv.kenley.helios.contract#DateTime
 
 /// The commands the cloud sends to a device, and the device's answers (LLD 2, section 7.3; the
@@ -30,6 +32,7 @@ service HeliosDeviceCommands {
         StreamStart
         StreamStop
         StreamUpdate
+        StreamGetStatus
         DisplayIdle
         PowerReboot
         PowerPoweroff
@@ -91,6 +94,33 @@ operation StreamUpdate {
         /// Every setting the device refused. Present only when it changed nothing.
         refused: RefusedSettingList
     }
+}
+
+/// `helios-stream-status-v1` (Helios's `stream.status`, since Helios 0.2.0): reads one stream's
+/// status and its encoder's recent log lines from the device now. It changes nothing. An unknown
+/// stream is `INVALID_MESSAGE`. (Helios also answers it without `stream_id`, with every stream:
+/// not part of this contract.)
+@readonly
+operation StreamGetStatus {
+    input := {
+        @required
+        stream_id: StreamId
+    }
+
+    output: StreamStatusWithLog
+}
+
+/// What `stream.status` answers: the stream's StreamStatus members at the top level (not
+/// under `status`), without `recording`, plus `log`. Like StreamStatus, the other members are
+/// modelled in full in a later version.
+structure StreamStatusWithLog {
+    @required
+    state: StreamState
+
+    /// The encoder's most recent log lines, oldest first (at most 20). They come from ffmpeg and
+    /// the SRTLA sender as they are.
+    @required
+    log: LogLines
 }
 
 structure StreamStatusOutput {
