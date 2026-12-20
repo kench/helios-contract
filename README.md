@@ -127,8 +127,9 @@ responses: each case is the `reported` section of the device's named shadows, a 
 and the response (status, error type, and for a 200 the body). They were recorded from
 helios-cloud's Control API, with nothing kept in the cloud's settings. Both sides that serve the
 API must answer them alike: helios-cloud from the shadows, and Helios's on-device console (LLD 13)
-from the modules' own reports. Error messages and fields from the shadow's metadata
-(`reportedAt`) aren't compared.
+from the modules' own reports. Error messages, fields from the shadow's metadata
+(`reportedAt`) and the device's connection (`connected`, `connectionChangedAt`, which only the
+cloud knows) aren't compared.
 
 The Smithy CLI version is pinned in `.github/workflows/ci.yml` (`SMITHY_VERSION`) and must match
 the dependency versions in `smithy-build.json`. Bump them together, and regenerate the SBOM
