@@ -1,0 +1,92 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "helios-contract",
+      "name": "helios-contract",
+      "description": "Smithy model of the Helios APIs and device commands, with test vectors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/kench/helios-contract"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/software.amazon.smithy/smithy-aws-traits@1.75.0",
+      "group": "software.amazon.smithy",
+      "name": "smithy-aws-traits",
+      "version": "1.75.0",
+      "purl": "pkg:maven/software.amazon.smithy/smithy-aws-traits@1.75.0",
+      "scope": "excluded"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/software.amazon.smithy/smithy-cli@1.75.0",
+      "group": "software.amazon.smithy",
+      "name": "smithy-cli",
+      "version": "1.75.0",
+      "purl": "pkg:maven/software.amazon.smithy/smithy-cli@1.75.0",
+      "scope": "excluded"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/software.amazon.smithy/smithy-openapi@1.75.0",
+      "group": "software.amazon.smithy",
+      "name": "smithy-openapi",
+      "version": "1.75.0",
+      "purl": "pkg:maven/software.amazon.smithy/smithy-openapi@1.75.0",
+      "scope": "excluded"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/software.amazon.smithy/smithy-protocol-test-traits@1.75.0",
+      "group": "software.amazon.smithy",
+      "name": "smithy-protocol-test-traits",
+      "version": "1.75.0",
+      "purl": "pkg:maven/software.amazon.smithy/smithy-protocol-test-traits@1.75.0",
+      "scope": "excluded"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/software.amazon.smithy/smithy-validation-model@1.75.0",
+      "group": "software.amazon.smithy",
+      "name": "smithy-validation-model",
+      "version": "1.75.0",
+      "purl": "pkg:maven/software.amazon.smithy/smithy-validation-model@1.75.0",
+      "scope": "excluded"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cryptography",
+      "name": "cryptography",
+      "purl": "pkg:pypi/cryptography",
+      "scope": "excluded",
+      "properties": [
+        {
+          "name": "helios:requirement",
+          "value": "cryptography>=51.0.1"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "helios-contract",
+      "dependsOn": [
+        "pkg:maven/software.amazon.smithy/smithy-aws-traits@1.75.0",
+        "pkg:maven/software.amazon.smithy/smithy-cli@1.75.0",
+        "pkg:maven/software.amazon.smithy/smithy-openapi@1.75.0",
+        "pkg:maven/software.amazon.smithy/smithy-protocol-test-traits@1.75.0",
+        "pkg:maven/software.amazon.smithy/smithy-validation-model@1.75.0",
+        "pkg:pypi/cryptography"
+      ]
+    }
+  ]
+}
