@@ -204,7 +204,7 @@ operation ListInputs {
         deviceId: DeviceId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         @required
         inputs: InputList
 
@@ -228,7 +228,7 @@ operation ListProfiles {
         deviceId: DeviceId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         @required
         profiles: ProfileList
     }
@@ -254,7 +254,7 @@ operation GetDeviceLocation {
         deviceId: DeviceId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         /// Whether the device's gps module can reach gpsd.
         @required
         gpsd: GpsdState
@@ -411,7 +411,7 @@ operation GetDeviceUplinks {
         includePublicAddresses: Boolean
     }
 
-    output := {
+    output := with [DeviceConnection] {
         /// Every interface the device reported, by name.
         @required
         uplinks: UplinkList
@@ -551,7 +551,7 @@ operation ListWifiNetworks {
         deviceId: DeviceId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         @required
         networks: WifiNetworkList
 
@@ -788,7 +788,7 @@ operation ListStreams {
         deviceId: DeviceId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         @required
         streams: StreamList
 
@@ -816,7 +816,7 @@ operation GetStream {
         streamId: StreamId
     }
 
-    output := {
+    output := with [DeviceConnection] {
         @required
         stream: StreamDescription
     }
@@ -1085,6 +1085,18 @@ structure StreamChangeOutput {
 }
 
 // --- Shapes: devices -----------------------------------------------------------------------
+
+/// Whether the device is connected to AWS IoT now, for the reads served from what it last
+/// reported. While it's offline, that report can be old: clients say so, with the report's
+/// time, rather than show it as current.
+@mixin
+structure DeviceConnection {
+    /// Whether the device is connected to AWS IoT now, if known.
+    connected: Boolean
+
+    /// When it last connected or disconnected.
+    connectionChangedAt: DateTime
+}
 
 structure DeviceSummary {
     @required
