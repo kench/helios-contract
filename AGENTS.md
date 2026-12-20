@@ -33,6 +33,10 @@ python3 scripts/check_command_vectors.py test-vectors/*-commands-v*.json
   pushes tags, or an agent the owner has OK'd for that release: it tags the release PR's merge
   commit on `origin/main` once CI passed there, pushes only that tag, never moves one, and
   watches the release.
+- SBOM: `sbom.cdx.json` (CycloneDX) lists the build and test tools (the Smithy CLI, the Maven
+  packages in `smithy-build.json`, `scripts/requirements.txt`); nothing from them ships. A PR that
+  changes any of them regenerates it with `.github/scripts/sbom.sh` (needs `jq`); the SBOM workflow
+  fails otherwise.
 - `test-vectors/` use a published test key; never put a real device key in this repository.
 - Control API rules (owner, 2026-11-21): destinations are SRT or SRTLA URLs only; the cloud never
   sends ffmpeg arguments or pipelines; profiles and streams are defined on the device.

@@ -131,7 +131,8 @@ from the modules' own reports. Error messages and fields from the shadow's metad
 (`reportedAt`) aren't compared.
 
 The Smithy CLI version is pinned in `.github/workflows/ci.yml` (`SMITHY_VERSION`) and must match
-the dependency versions in `smithy-build.json`. Bump them together.
+the dependency versions in `smithy-build.json`. Bump them together, and regenerate the SBOM
+(`sbom.cdx.json`, with `.github/scripts/sbom.sh`).
 
 The outputs go to `build/smithy/<projection>/openapi/`:
 

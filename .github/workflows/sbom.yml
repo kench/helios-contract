@@ -1,0 +1,41 @@
+# Checks that sbom.cdx.json (the CycloneDX SBOM, from .github/scripts/sbom.sh) is current when the
+# Smithy CLI version, smithy-build.json's Maven packages, the Python requirements or the script
+# change, so a pull request that changes them updates the SBOM in the same change.
+name: SBOM
+
+on:
+  pull_request:
+    paths:
+      - smithy-build.json
+      - scripts/requirements.txt
+      - sbom.cdx.json
+      - .github/scripts/sbom.sh
+      - .github/workflows/ci.yml
+      - .github/workflows/sbom.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom:
+    name: SBOM is current
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Regenerate the SBOM
+        run: .github/scripts/sbom.sh
+
+      - name: Check it matches the committed one
+        run: |
+          if [ -n "$(git status --porcelain -- sbom.cdx.json)" ]; then
+            git diff -- sbom.cdx.json
+            echo "::error file=sbom.cdx.json::sbom.cdx.json is out of date: run .github/scripts/sbom.sh and commit it"
+            exit 1
+          fi
