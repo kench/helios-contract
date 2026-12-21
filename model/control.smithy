@@ -875,7 +875,7 @@ operation PutCamera {
     output := {
         /// The camera as the device saved it.
         @required
-        camera: Camera
+        camera: CameraSummary
     }
 
     errors: [
@@ -1905,7 +1905,7 @@ integer CameraPort
 integer PresetNumber
 
 /// A camera the device controls.
-structure Camera {
+structure CameraSummary {
     @required
     cameraId: CameraId
 
@@ -1919,7 +1919,7 @@ structure Camera {
 }
 
 list CameraList {
-    member: Camera
+    member: CameraSummary
 }
 
 /// Why the device or the camera refused a camera command. Nothing changed.

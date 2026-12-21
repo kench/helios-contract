@@ -103,7 +103,7 @@ AWS ones. In practice that means:
   camera `CameraNotFound` (404), and a device that doesn't answer `DeviceUnreachable`.
   Moving a camera that may be on air, and replacing a preset, are changes clients ask the
   person about first. `ListCameras` reads the `ptz` shadow, in camera ID order; entries that
-  don't fit `Camera` are left out.
+  don't fit `CameraSummary` are left out.
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations
