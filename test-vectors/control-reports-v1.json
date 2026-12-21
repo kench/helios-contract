@@ -1,5 +1,5 @@
 {
-  "description": "What the Control API answers for a device's reports: each case gives the `reported` section of the device's named shadows (stream, net, gps; absent means no shadow), a read request, and the response. Recorded from helios-cloud's Control API (2026-11-27) with no settings kept in the cloud, so `desired` is what the device reports. A device that serves the same API itself (LLD 13) must give the same status, error type and, for 200, the same body. Error messages aren't compared, so they're left out. Fields that come from the shadow's metadata (reportedAt) aren't in these cases: a device may add them. {deviceId} stands for the device's own ID; other path parameters are in params.",
+  "description": "What the Control API answers for a device's reports: each case gives the `reported` section of the device's named shadows (stream, net, gps, ptz; absent means no shadow), a read request, and the response. Recorded from helios-cloud's Control API (2026-11-27) with no settings kept in the cloud, so `desired` is what the device reports. A device that serves the same API itself (LLD 13) must give the same status, error type and, for 200, the same body. Error messages aren't compared, so they're left out. Fields that come from the shadow's metadata (reportedAt) aren't in these cases: a device may add them. {deviceId} stands for the device's own ID; other path parameters are in params.",
   "cases": [
     {
       "name": "list-streams",
@@ -2863,6 +2863,88 @@
             },
             "odd": "not an object"
           }
+        }
+      },
+      "response": {
+        "status": 409,
+        "errorType": "DeviceStateUnavailable"
+      }
+    },
+    {
+      "name": "list-cameras",
+      "request": {
+        "method": "GET",
+        "path": "/v1/control/devices/{deviceId}/cameras"
+      },
+      "reported": {
+        "ptz": {
+          "cameras": {
+            "stage-left": {
+              "name": "Stage left",
+              "address": "192.168.5.40",
+              "port": 52381
+            },
+            "lectern": {
+              "address": "fd12:3456:789a::40",
+              "port": 1259
+            },
+            "Bad-ID": {
+              "address": "192.168.5.41",
+              "port": 52381
+            },
+            "no-address": {
+              "port": 52381
+            },
+            "odd": "not an object"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "cameras": [
+            {
+              "cameraId": "lectern",
+              "address": "fd12:3456:789a::40",
+              "port": 1259
+            },
+            {
+              "cameraId": "stage-left",
+              "name": "Stage left",
+              "address": "192.168.5.40",
+              "port": 52381
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "list-cameras-none",
+      "request": {
+        "method": "GET",
+        "path": "/v1/control/devices/{deviceId}/cameras"
+      },
+      "reported": {
+        "ptz": {
+          "cameras": {}
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "cameras": []
+        }
+      }
+    },
+    {
+      "name": "list-cameras-no-shadow",
+      "request": {
+        "method": "GET",
+        "path": "/v1/control/devices/{deviceId}/cameras"
+      },
+      "reported": {
+        "stream": {
+          "streams": {}
         }
       },
       "response": {

@@ -1,0 +1,241 @@
+{
+  "description": "Arguments of the ptz commands (model/device.smithy, HeliosDeviceCommands) as the device receives them: the JSON inside the request's base64 `args`. Helios must accept every valid case and refuse every invalid one as INVALID_MESSAGE, changing nothing and sending nothing to a camera; the cloud must produce valid cases only. Whether an address parses as an IP address (invalid_address) and is on a local network (not_local) is the device's check, not the arguments' shape, so neither is here.",
+  "cases": [
+    {
+      "name": "a camera with a name and port",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "name": "Stage left",
+        "address": "192.168.5.40",
+        "port": 52381
+      },
+      "valid": true
+    },
+    {
+      "name": "a camera with the default port",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam-2",
+        "address": "192.168.5.41"
+      },
+      "valid": true
+    },
+    {
+      "name": "a camera at an IPv6 address",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "lectern",
+        "address": "fd12:3456:789a::40",
+        "port": 1259
+      },
+      "valid": true
+    },
+    {
+      "name": "a camera with an uppercase ID",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "Stage",
+        "address": "192.168.5.40"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with an ID starting with a hyphen",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "-cam",
+        "address": "192.168.5.40"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with a 33-character ID",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "address": "192.168.5.40"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with no address",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera at a host name",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "address": "birddog.local"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with port 0",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "address": "192.168.5.40",
+        "port": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with port 65536",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "address": "192.168.5.40",
+        "port": 65536
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with the port as a string",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "address": "192.168.5.40",
+        "port": "52381"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with a name with a newline",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "name": "Stage\nleft",
+        "address": "192.168.5.40"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with a name with a trailing space",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "name": "Stage ",
+        "address": "192.168.5.40"
+      },
+      "valid": false
+    },
+    {
+      "name": "a camera with an unknown member",
+      "command": "helios-ptz-camera-set-v1",
+      "args": {
+        "camera_id": "cam",
+        "address": "192.168.5.40",
+        "protocol": "visca"
+      },
+      "valid": false
+    },
+    {
+      "name": "removing a camera",
+      "command": "helios-ptz-camera-remove-v1",
+      "args": {
+        "camera_id": "stage-left"
+      },
+      "valid": true
+    },
+    {
+      "name": "removing with no camera",
+      "command": "helios-ptz-camera-remove-v1",
+      "args": {},
+      "valid": false
+    },
+    {
+      "name": "recalling preset 0",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 0
+      },
+      "valid": true
+    },
+    {
+      "name": "recalling preset 255",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 255
+      },
+      "valid": true
+    },
+    {
+      "name": "recalling preset 256",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 256
+      },
+      "valid": false
+    },
+    {
+      "name": "recalling preset -1",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": -1
+      },
+      "valid": false
+    },
+    {
+      "name": "recalling a preset as a string",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": "3"
+      },
+      "valid": false
+    },
+    {
+      "name": "recalling with no preset",
+      "command": "helios-ptz-preset-recall-v1",
+      "args": {
+        "camera_id": "stage-left"
+      },
+      "valid": false
+    },
+    {
+      "name": "saving preset 3",
+      "command": "helios-ptz-preset-save-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 3
+      },
+      "valid": true
+    },
+    {
+      "name": "saving a preset as a float",
+      "command": "helios-ptz-preset-save-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 3.0
+      },
+      "valid": false
+    },
+    {
+      "name": "going home",
+      "command": "helios-ptz-home-v1",
+      "args": {
+        "camera_id": "stage-left"
+      },
+      "valid": true
+    },
+    {
+      "name": "going home with a preset",
+      "command": "helios-ptz-home-v1",
+      "args": {
+        "camera_id": "stage-left",
+        "preset": 1
+      },
+      "valid": false
+    }
+  ]
+}

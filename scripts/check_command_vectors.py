@@ -19,6 +19,9 @@ DEVICE_SELECTOR = re.compile(
 )
 RTMP_KEY = re.compile(r"^ingest(-[1-9][0-9]{0,2})?$")
 SIZE = re.compile(r"^[0-9]{2,4}x[0-9]{2,4}$")
+CAMERA_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+CAMERA_NAME = re.compile(r"^[^\x00-\x1F\x7F\s]([^\x00-\x1F\x7F]*[^\x00-\x1F\x7F\s])?$")
+CAMERA_ADDRESS = re.compile(r"^[0-9A-Fa-f.:]+$")
 
 
 class Invalid(Exception):
@@ -161,6 +164,27 @@ def power(args):
         require(isinstance(args["force"], bool), "force is a boolean")
 
 
+def camera_set(args):
+    members(args, ["camera_id", "name", "address", "port"], ["camera_id", "address"])
+    string(args["camera_id"], CAMERA_ID, 1, 32)
+    if "name" in args:
+        string(args["name"], CAMERA_NAME, 1, 64)
+    string(args["address"], CAMERA_ADDRESS, 2, 39)
+    if "port" in args:
+        integer(args["port"], 1, 65535)
+
+
+def camera_only(args):
+    members(args, ["camera_id"], ["camera_id"])
+    string(args["camera_id"], CAMERA_ID, 1, 32)
+
+
+def preset(args):
+    members(args, ["camera_id", "preset"], ["camera_id", "preset"])
+    string(args["camera_id"], CAMERA_ID, 1, 32)
+    integer(args["preset"], 0, 255)
+
+
 COMMANDS = {
     "helios-stream-start-v1": stream_only,
     "helios-stream-stop-v1": stream_only,
@@ -168,6 +192,11 @@ COMMANDS = {
     "helios-display-idle-v1": display_idle,
     "helios-power-reboot-v1": power,
     "helios-power-poweroff-v1": power,
+    "helios-ptz-camera-set-v1": camera_set,
+    "helios-ptz-camera-remove-v1": camera_only,
+    "helios-ptz-preset-recall-v1": preset,
+    "helios-ptz-preset-save-v1": preset,
+    "helios-ptz-home-v1": camera_only,
 }
 
 

@@ -3,6 +3,11 @@ $version: "2"
 namespace tv.kenley.helios.device
 
 use tv.kenley.helios.control#BitrateKbps
+use tv.kenley.helios.control#CameraAddress
+use tv.kenley.helios.control#CameraId
+use tv.kenley.helios.control#CameraName
+use tv.kenley.helios.control#CameraPort
+use tv.kenley.helios.control#PresetNumber
 use tv.kenley.helios.control#LogLines
 use tv.kenley.helios.control#ProfileName
 use tv.kenley.helios.control#Source
@@ -36,6 +41,11 @@ service HeliosDeviceCommands {
         DisplayIdle
         PowerReboot
         PowerPoweroff
+        PtzCameraSet
+        PtzCameraRemove
+        PtzPresetRecall
+        PtzPresetSave
+        PtzHome
     ]
 }
 
@@ -321,6 +331,102 @@ enum PowerAction {
 
 list LiveStreamList {
     member: StreamId
+}
+
+// --- ptz -----------------------------------------------------------------------------------
+
+/// `helios-ptz-camera-set-v1` (Helios's `ptz.camera.set`): adds a camera, or replaces the one
+/// with this ID. The device keeps up to 16 and reports them in its `ptz` shadow. It refuses an
+/// address that doesn't parse (`invalid_address`) or isn't on a local network (`not_local`:
+/// private or link-local IPv4, or unique local IPv6 only). It doesn't contact the camera.
+operation PtzCameraSet {
+    input := {
+        @required
+        camera_id: CameraId
+
+        name: CameraName
+
+        @required
+        address: CameraAddress
+
+        port: CameraPort = 52381
+    }
+
+    output: PtzOutput
+}
+
+/// `helios-ptz-camera-remove-v1` (Helios's `ptz.camera.remove`): removes a camera. Removing one
+/// the device doesn't have succeeds, with `removed` false.
+operation PtzCameraRemove {
+    input := {
+        @required
+        camera_id: CameraId
+    }
+
+    output := {
+        @required
+        removed: Boolean
+    }
+}
+
+/// `helios-ptz-preset-recall-v1` (Helios's `ptz.preset.recall`): sends the camera VISCA's memory
+/// recall (`8x 01 04 3F 02 pp FF`) and answers once the camera acknowledges it, without waiting
+/// for the move to finish.
+operation PtzPresetRecall {
+    input: PtzPresetInput
+
+    output: PtzOutput
+}
+
+/// `helios-ptz-preset-save-v1` (Helios's `ptz.preset.save`): sends the camera VISCA's memory set
+/// (`8x 01 04 3F 01 pp FF`) and answers once the camera reports it done.
+operation PtzPresetSave {
+    input: PtzPresetInput
+
+    output: PtzOutput
+}
+
+/// `helios-ptz-home-v1` (Helios's `ptz.home`): sends the camera VISCA's pan-tilt home
+/// (`8x 01 06 04 FF`) and answers once the camera acknowledges it.
+operation PtzHome {
+    input := {
+        @required
+        camera_id: CameraId
+    }
+
+    output: PtzOutput
+}
+
+structure PtzPresetInput {
+    @required
+    camera_id: CameraId
+
+    @required
+    preset: PresetNumber
+}
+
+/// A ptz command's answer. A refusal changes nothing.
+structure PtzOutput {
+    @required
+    accepted: Boolean
+
+    /// Why it was refused. Present only when it was.
+    reason: PtzRefusal
+
+    /// When the camera acknowledged the command (recall, home) or finished it (save). Present
+    /// when a camera command was accepted.
+    at: DateTime
+}
+
+/// Why the device refused a ptz command: the Control API's CameraRefusalReason, plus
+/// `unknown_camera` (CameraNotFound there).
+enum PtzRefusal {
+    UNKNOWN_CAMERA = "unknown_camera"
+    TOO_MANY = "too_many"
+    INVALID_ADDRESS = "invalid_address"
+    NOT_LOCAL = "not_local"
+    NO_ANSWER = "no_answer"
+    CAMERA_ERROR = "camera_error"
 }
 
 /// A secret sealed to the device (LLD 3, section 10.7): HPKE base mode, DHKEM(P-256,

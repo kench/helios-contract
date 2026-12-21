@@ -11,7 +11,7 @@ source of truth for:
 - the **challenge test vectors**, used by both sides to test the signed bootstrap challenge,
 - the **device commands** (`HeliosDeviceCommands`, namespace `tv.kenley.helios.device`): the
   AWS IoT commands the cloud sends a device (stream start, stop, update and status; the display's idle
-  screen; reboot and power-off) and its answers, with argument test vectors. Writes
+  screen; reboot and power-off; camera control) and its answers, with argument test vectors. Writes
   to a device are commands, its shadows reported-only (Notion: *Helios - State Management:
   Tenets and Practices*). The reported shadows' shapes come later.
 
@@ -29,14 +29,15 @@ model/
   common.smithy      shapes shared by both services (MAC, thing name, PIN, errors, ...)
   bootstrap.smithy   device API: Bootstrap, AnswerChallenge, plus protocol tests
   admin.smithy       admin API: the Device resource and its operations
-  control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream resource
-  device.smithy      device commands: stream start, stop, update and status, display idle, power (not an HTTP API)
+  control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream and Camera resources
+  device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz (not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
 test-vectors/
   challenge-v1.json  challenge message, digest and signature vectors (TEST KEY ONLY)
   stream-commands-v1.json  valid and invalid arguments of the stream commands
   display-commands-v1.json valid and invalid arguments of the display commands
   power-commands-v1.json   valid and invalid arguments of the power commands
+  ptz-commands-v1.json     valid and invalid arguments of the ptz (camera) commands
   control-reports-v1.json  a device's reports in, the Control API's read responses out
 scripts/
   generate_challenge_vectors.py   regenerates challenge-v1.json
@@ -91,6 +92,18 @@ AWS ones. In practice that means:
   in the body or the query string, never the path, since it can hold any character.
   `WifiPassphrase` is `@sensitive`. `ListWifiNetworks` reads the `net` shadow and never returns
   passphrases.
+- Camera control (the `Camera` resource): a device controls PTZ cameras on its LAN that take
+  VISCA over IP (UDP, port 52381 by default; BirdDog's X and P series). `PutCamera` and
+  `DeleteCamera` add and remove one; `RecallCameraPreset`, `SaveCameraPreset` and `HomeCamera`
+  move it or save where it points. All five are AWS IoT command executions (`helios-ptz-*-v1`;
+  Helios's `ptz` module) and return 200 once the device answers: for a recall or home, once the
+  camera acknowledged it (the move takes a few seconds more); for a save, once it's done. The
+  device only sends to addresses on a local network, so a camera can't be used to reach
+  anything beyond its LAN. Refusals are `CameraRefused` (409, with `reason`), an unknown
+  camera `CameraNotFound` (404), and a device that doesn't answer `DeviceUnreachable`.
+  Moving a camera that may be on air, and replacing a preset, are changes clients ask the
+  person about first. `ListCameras` reads the `ptz` shadow, in camera ID order; entries that
+  don't fit `CameraSummary` are left out.
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations
