@@ -1000,7 +1000,6 @@ operation HomeCamera {
     ]
 }
 
-@input
 structure CameraPresetInput {
     @required
     @httpLabel
@@ -1015,7 +1014,6 @@ structure CameraPresetInput {
     preset: PresetNumber
 }
 
-@output
 structure CameraCommandOutput {
     /// When the camera acknowledged the command (recall, home) or finished it (save), by the
     /// device's clock.
