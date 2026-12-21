@@ -50,6 +50,7 @@ resource Device {
     list: ListDevices
     resources: [
         Stream
+        Camera
     ]
     operations: [
         SetDeviceName
@@ -63,6 +64,21 @@ resource Device {
         DeleteWifiNetwork
         RebootDevice
         PowerOffDevice
+    ]
+}
+
+/// A PTZ camera the device controls: one on its LAN that takes VISCA over IP (Sony's protocol,
+/// which BirdDog's X and P series cameras speak). Commands go to the device, which sends them
+/// to the camera; the camera's video comes in separately (RTMP, USB or a capture card).
+resource Camera {
+    identifiers: { deviceId: DeviceId, cameraId: CameraId }
+    put: PutCamera
+    delete: DeleteCamera
+    list: ListCameras
+    operations: [
+        RecallCameraPreset
+        SaveCameraPreset
+        HomeCamera
     ]
 }
 
@@ -774,6 +790,237 @@ structure DevicePowerOutput {
 enum DevicePowerAction {
     REBOOT = "reboot"
     POWEROFF = "poweroff"
+}
+
+// --- Cameras -------------------------------------------------------------------------------
+
+/// Lists the cameras the device controls, as it last reported them (in its `ptz` shadow).
+@readonly
+@http(method: "GET", uri: "/v1/control/devices/{deviceId}/cameras", code: 200)
+operation ListCameras {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+    }
+
+    output := with [DeviceConnection] {
+        @required
+        cameras: CameraList
+
+        /// When the device last reported them.
+        reportedAt: DateTime
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceStateUnavailable
+    ]
+}
+
+/// Adds a camera for the device to control, or replaces the one with this ID (an AWS IoT
+/// command execution, helios-ptz-camera-set-v1, Helios's ptz.camera.set). The device keeps up
+/// to 16 cameras and reports them in its `ptz` shadow. It refuses an address that isn't on a
+/// local network (private or link-local IPv4, unique or link-local IPv6): it never sends camera
+/// commands beyond its LAN. Saving a camera doesn't contact it. The device must be online: if
+/// it doesn't answer in time, the call fails with DeviceUnreachable and nothing is changed.
+@idempotent
+@httpRequestTests([
+    {
+        id: "PutACameraWithTheDefaultPort"
+        documentation: "The address and name are in the body; the port defaults to 52381."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/cameras/stage-left"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "name": "Stage left",
+              "address": "192.168.5.40",
+              "port": 52381
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            cameraId: "stage-left"
+            name: "Stage left"
+            address: "192.168.5.40"
+            port: 52381
+        }
+    }
+])
+@http(method: "PUT", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}", code: 200)
+operation PutCamera {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        @httpLabel
+        cameraId: CameraId
+
+        /// A name for people, for example "Stage left".
+        name: CameraName
+
+        /// The camera's IP address on the device's LAN.
+        @required
+        address: CameraAddress
+
+        /// Its VISCA over IP port (UDP).
+        port: CameraPort = 52381
+    }
+
+    output := {
+        /// The camera as the device saved it.
+        @required
+        camera: Camera
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        CameraRefused
+    ]
+}
+
+/// Removes a camera from the device (an AWS IoT command execution, helios-ptz-camera-remove-v1,
+/// Helios's ptz.camera.remove). Removing one the device doesn't have succeeds. The camera itself
+/// is left as it is. The device must be online, as for PutCamera.
+@idempotent
+@http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}", code: 200)
+operation DeleteCamera {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        @httpLabel
+        cameraId: CameraId
+    }
+
+    output := {
+        /// Whether the device had the camera.
+        @required
+        removed: Boolean
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        CameraRefused
+    ]
+}
+
+/// Moves a camera to one of its presets (an AWS IoT command execution,
+/// helios-ptz-preset-recall-v1, Helios's ptz.preset.recall; VISCA's memory recall). The answer
+/// comes once the camera has acknowledged the command; the move itself takes a few seconds
+/// more. The camera may be on air, so clients ask the person first. A camera refuses a preset
+/// number beyond the ones it has (CameraRefused, camera_error); one it has but never saved may
+/// move nowhere. The device must be online, as for PutCamera.
+@httpRequestTests([
+    {
+        id: "RecallPresetThree"
+        documentation: "The camera and preset are in the path; there's no body."
+        protocol: restJson1
+        method: "POST"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/cameras/stage-left/presets/3/recall"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            cameraId: "stage-left"
+            preset: 3
+        }
+    }
+])
+@http(
+    method: "POST"
+    uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/recall"
+    code: 200
+)
+operation RecallCameraPreset {
+    input: CameraPresetInput
+
+    output: CameraCommandOutput
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        CameraNotFound
+        CameraRefused
+    ]
+}
+
+/// Saves where a camera points now (pan, tilt, zoom and focus) as one of its presets, replacing
+/// what that preset held (an AWS IoT command execution, helios-ptz-preset-save-v1, Helios's
+/// ptz.preset.save; VISCA's memory set). It can't be undone, so clients ask the person first.
+/// The answer comes once the camera has finished saving. The device must be online, as for
+/// PutCamera.
+@http(
+    method: "POST"
+    uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/save"
+    code: 200
+)
+operation SaveCameraPreset {
+    input: CameraPresetInput
+
+    output: CameraCommandOutput
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        CameraNotFound
+        CameraRefused
+    ]
+}
+
+/// Moves a camera to its home position (an AWS IoT command execution, helios-ptz-home-v1,
+/// Helios's ptz.home; VISCA's pan-tilt home). As RecallCameraPreset: the answer comes once the
+/// camera has acknowledged it, and clients ask the person first.
+@http(method: "POST", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/home", code: 200)
+operation HomeCamera {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        @httpLabel
+        cameraId: CameraId
+    }
+
+    output: CameraCommandOutput
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        CameraNotFound
+        CameraRefused
+    ]
+}
+
+@input
+structure CameraPresetInput {
+    @required
+    @httpLabel
+    deviceId: DeviceId
+
+    @required
+    @httpLabel
+    cameraId: CameraId
+
+    @required
+    @httpLabel
+    preset: PresetNumber
+}
+
+@output
+structure CameraCommandOutput {
+    /// When the camera acknowledged the command (recall, home) or finished it (save), by the
+    /// device's clock.
+    @required
+    at: DateTime
 }
 
 // --- Streams -------------------------------------------------------------------------------
@@ -1630,6 +1877,72 @@ list WifiNetworkList {
     member: WifiNetwork
 }
 
+// --- Shapes: cameras -----------------------------------------------------------------------
+
+/// A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.
+@length(min: 1, max: 32)
+@pattern("^[a-z0-9][a-z0-9-]*$")
+string CameraId
+
+/// A camera's name for people, as DeviceName: 1 to 64 characters, no control characters, and no
+/// spaces at either end.
+@length(min: 1, max: 64)
+@pattern("^[^\\x00-\\x1F\\x7F\\s]([^\\x00-\\x1F\\x7F]*[^\\x00-\\x1F\\x7F\\s])?$")
+string CameraName
+
+/// An IPv4 or IPv6 address, with no brackets, port, zone or host name. The device refuses one
+/// that doesn't parse or isn't on a local network.
+@length(min: 2, max: 39)
+@pattern("^[0-9A-Fa-f.:]+$")
+string CameraAddress
+
+@range(min: 1, max: 65535)
+integer CameraPort
+
+/// A camera preset. VISCA's numbers go from 0 to 255; how many a camera has depends on the
+/// camera.
+@range(min: 0, max: 255)
+integer PresetNumber
+
+/// A camera the device controls.
+structure Camera {
+    @required
+    cameraId: CameraId
+
+    name: CameraName
+
+    @required
+    address: CameraAddress
+
+    @required
+    port: CameraPort
+}
+
+list CameraList {
+    member: Camera
+}
+
+/// Why the device or the camera refused a camera command. Nothing changed.
+enum CameraRefusalReason {
+    /// The device already has the most cameras it keeps (16).
+    TOO_MANY = "too_many"
+
+    /// The address doesn't parse as an IP address.
+    INVALID_ADDRESS = "invalid_address"
+
+    /// The address isn't on a local network.
+    NOT_LOCAL = "not_local"
+
+    /// The camera didn't answer on the device's LAN (off, or the address or port is wrong).
+    NO_ANSWER = "no_answer"
+
+    /// The camera answered with a VISCA error, for example for a preset it doesn't have.
+    CAMERA_ERROR = "camera_error"
+
+    /// The device's Helios has no camera control (it's older, or its ptz module isn't running).
+    UNSUPPORTED = "unsupported"
+}
+
 // --- Errors --------------------------------------------------------------------------------
 
 /// The device has no stream with this ID.
@@ -1679,6 +1992,23 @@ structure WifiNetworkRefused {
     /// couldn't open the sealed passphrase), no_secrets_key (the device reports no key to seal
     /// it to; nothing was sent), unsupported (its Helios has no Wi-Fi commands) or apply_failed.
     reason: String
+}
+
+/// The device has no camera with this ID.
+@error("client")
+@httpError(404)
+structure CameraNotFound {
+    message: String
+}
+
+/// The device or the camera refused a camera command, or the camera didn't answer.
+@error("client")
+@httpError(409)
+structure CameraRefused {
+    message: String
+
+    @required
+    reason: CameraRefusalReason
 }
 
 /// The device refused a stream change and changed nothing. Every refused setting is listed.

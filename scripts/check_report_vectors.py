@@ -17,7 +17,7 @@ import json
 import re
 import sys
 
-SHADOWS = {"stream", "net", "gps", "helios"}
+SHADOWS = {"stream", "net", "gps", "helios", "ptz"}
 
 
 class Invalid(Exception):
