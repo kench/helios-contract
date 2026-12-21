@@ -821,7 +821,7 @@ operation ListCameras {
 /// Adds a camera for the device to control, or replaces the one with this ID (an AWS IoT
 /// command execution, helios-ptz-camera-set-v1, Helios's ptz.camera.set). The device keeps up
 /// to 16 cameras and reports them in its `ptz` shadow. It refuses an address that isn't on a
-/// local network (private or link-local IPv4, unique or link-local IPv6): it never sends camera
+/// local network (private or link-local IPv4, or unique local IPv6): it never sends camera
 /// commands beyond its LAN. Saving a camera doesn't contact it. The device must be online: if
 /// it doesn't answer in time, the call fails with DeviceUnreachable and nothing is changed.
 @idempotent

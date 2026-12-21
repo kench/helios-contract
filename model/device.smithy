@@ -338,7 +338,7 @@ list LiveStreamList {
 /// `helios-ptz-camera-set-v1` (Helios's `ptz.camera.set`): adds a camera, or replaces the one
 /// with this ID. The device keeps up to 16 and reports them in its `ptz` shadow. It refuses an
 /// address that doesn't parse (`invalid_address`) or isn't on a local network (`not_local`:
-/// private or link-local IPv4, unique or link-local IPv6 only). It doesn't contact the camera.
+/// private or link-local IPv4, or unique local IPv6 only). It doesn't contact the camera.
 operation PtzCameraSet {
     input := {
         @required
