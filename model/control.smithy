@@ -122,7 +122,8 @@ operation ListDevices {
     }
 }
 
-/// Gets one device: its record, connection, Helios version and modules.
+/// Gets one device: its record, connection, Helios version and modules, and for a Synology NAS
+/// its DSM version and model.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}", code: 200)
 operation GetDevice {
@@ -138,6 +139,11 @@ operation GetDevice {
 
         /// Each module's state from the `helios` shadow, by module name.
         modules: ModuleStateMap
+
+        /// A Synology NAS's DSM and model, from its `synology` shadow (Helios's synology module,
+        /// in the Synology package only). Absent for other devices, and for a NAS whose Helios
+        /// hasn't reported it.
+        synology: SynologySystem
     }
 
     errors: [
@@ -1728,6 +1734,41 @@ structure DeviceSummary {
 list DeviceSummaryList {
     member: DeviceSummary
 }
+
+/// A Synology NAS's system, as its Helios synology module last read it from DSM's own files
+/// (`/etc.defaults/VERSION`, `/etc.defaults/synoinfo.conf`). Helios reads it when it starts and
+/// every hour, so a DSM update shows within the hour (or at once: DSM restarts packages when it
+/// updates).
+///
+/// The shadow's reported state, snake_case: `{"dsm": {"version": "7.2.2", "build": 72806,
+/// "update": 11}, "model": "DS220+", "platform": "geminilake", "read_at": <RFC 3339>}`. A
+/// member Helios couldn't read is left out; without `dsm.version` the shadow isn't reported.
+structure SynologySystem {
+    /// DSM's version, for example 7.2.2.
+    @required
+    dsmVersion: SynologyText
+
+    /// DSM's build number, for example 72806.
+    @range(min: 0)
+    dsmBuild: Integer
+
+    /// The update installed on that build (DSM's "Update 11"), 0 for none.
+    @range(min: 0)
+    dsmUpdate: Integer
+
+    /// The model, for example DS220+.
+    model: SynologyText
+
+    /// The platform (DSM's name for the board), for example geminilake or v1000.
+    platform: SynologyText
+
+    /// When Helios last read it.
+    readAt: DateTime
+}
+
+/// A value read from DSM's files.
+@length(min: 1, max: 64)
+string SynologyText
 
 /// A module's state, from the `helios` shadow: for example running, failed, disabled.
 @length(min: 1, max: 32)
