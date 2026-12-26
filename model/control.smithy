@@ -59,6 +59,9 @@ resource Device {
         ListProfiles
         GetDeviceLocation
         GetDeviceUplinks
+        GetUplinkShaping
+        PutUplinkShaping
+        ResetUplinkShaping
         ListWifiNetworks
         SetWifiNetwork
         DeleteWifiNetwork
@@ -486,6 +489,10 @@ structure Uplink {
     /// What each SRTLA bond on the device does with it, while the bond is running.
     @required
     bonding: UplinkBondingList
+
+    /// Its egress shaping, when a shaping rule matches it (LLD 3, section 11); absent when it
+    /// isn't shaped or the device's Helios doesn't report shaping.
+    shaping: UplinkShaping
 }
 
 @length(min: 1, max: 15)
@@ -552,6 +559,218 @@ enum UplinkBondingState {
     /// Left out of the bond: a better uplink leaves through the same public address. It takes
     /// over if that uplink goes.
     STANDBY = "standby"
+}
+
+// --- Uplink shaping --------------------------------------------------------------------------
+
+/// The device's uplink shaping rules, as it last reported them (in its `net` shadow), and where
+/// they come from (LLD 3, section 11). Each shaped uplink sends at most its rule's rate, with
+/// the device's own control traffic (MQTT, its HTTPS calls) ahead of its streams, so commands
+/// still get through while a stream fills the link. What each uplink has applied is in
+/// GetDeviceUplinks.
+@readonly
+@http(method: "GET", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+operation GetUplinkShaping {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+    }
+
+    output := with [DeviceConnection] {
+        @required
+        rules: ShapingRuleList
+
+        /// Whether the rules are the device's `helios.toml` ones or were set through this API.
+        @required
+        source: ShapingSource
+
+        /// When the device last reported them.
+        reportedAt: DateTime
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceStateUnavailable
+    ]
+}
+
+/// Replaces the device's uplink shaping rules (an AWS IoT command execution,
+/// helios-net-shaping-set-v1, Helios's net.shaping.set). The device keeps them across restarts,
+/// in place of its `helios.toml` ones, until ResetUplinkShaping. An empty list shapes nothing.
+/// The answer comes once the device has saved them; it applies them within seconds, and
+/// GetDeviceUplinks shows the result. The device must be online: if it doesn't answer in time,
+/// the call fails with DeviceUnreachable and nothing is changed.
+@idempotent
+@httpRequestTests([
+    {
+        id: "PutUplinkShapingRules"
+        documentation: "The rules are in the body, in order; the first that matches an uplink applies."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/shaping"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "rules": [
+                { "match": "enx*", "rateKbps": 5000 },
+                { "match": "wwan0", "rateKbps": 4000 }
+              ]
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            rules: [
+                { match: "enx*", rateKbps: 5000 }
+                { match: "wwan0", rateKbps: 4000 }
+            ]
+        }
+    }
+])
+@http(method: "PUT", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+operation PutUplinkShaping {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        /// In order: an uplink takes the first rule that matches it, and one that none matches
+        /// isn't shaped.
+        @required
+        rules: ShapingRuleList
+    }
+
+    output := {
+        /// The rules as the device saved them.
+        @required
+        rules: ShapingRuleList
+
+        @required
+        source: ShapingSource
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        ShapingRefused
+    ]
+}
+
+/// Drops the rules set through this API, so the device's `helios.toml` rules apply again (the
+/// same command as PutUplinkShaping). Resetting a device that has none set succeeds. The device
+/// must be online, as for PutUplinkShaping.
+@idempotent
+@http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+operation ResetUplinkShaping {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+    }
+
+    output := {
+        /// The device's `helios.toml` rules, which now apply.
+        @required
+        rules: ShapingRuleList
+
+        @required
+        source: ShapingSource
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        ShapingRefused
+    ]
+}
+
+@length(max: 16)
+list ShapingRuleList {
+    member: ShapingRule
+}
+
+structure ShapingRule {
+    /// An interface name (for example wwan0), or a prefix ending in `*` (enx*, or * for every
+    /// uplink).
+    @required
+    match: ShapingMatch
+
+    /// The most the uplink sends, kbit/s: a little below its real upload rate, so the queue
+    /// builds on the device rather than in the modem.
+    @required
+    rateKbps: ShapingRateKbps
+}
+
+@length(min: 1, max: 15)
+@pattern("^([A-Za-z0-9_.-]{1,15}|[A-Za-z0-9_.-]{0,14}\\*)$")
+string ShapingMatch
+
+@range(min: 100, max: 1000000)
+integer ShapingRateKbps
+
+enum ShapingSource {
+    /// The device's `helios.toml` (`[modules.net.shaping]`).
+    CONFIG = "config"
+
+    /// Set through PutUplinkShaping.
+    CONTROL = "control"
+}
+
+/// One uplink's shaping, as the device applied it.
+structure UplinkShaping {
+    /// The matching rule's rate, kbit/s.
+    @required
+    rateKbps: ShapingRateKbps
+
+    @required
+    state: UplinkShapingState
+
+    /// The queue the device put on it, when applied.
+    queue: ShapingQueue
+
+    /// The device's own control traffic (MQTT, its HTTPS calls), when applied.
+    control: ShapingClassStats
+
+    /// Everything else (streams), when applied.
+    stream: ShapingClassStats
+
+    /// Why it isn't applied, for people, when it failed.
+    error: String
+}
+
+enum UplinkShapingState {
+    /// The queue is on the uplink.
+    APPLIED = "applied"
+
+    /// Another queue (not the kernel's default, not the device's) is on the uplink, and the
+    /// device leaves it alone.
+    FOREIGN_QDISC = "foreign_qdisc"
+
+    /// The device couldn't apply it (see error).
+    FAILED = "failed"
+}
+
+enum ShapingQueue {
+    /// CAKE, with the control traffic in its own tin.
+    CAKE = "cake"
+
+    /// HTB with fq_codel, where the kernel has no CAKE.
+    HTB = "htb"
+}
+
+/// A traffic class's counters since the queue was set up.
+structure ShapingClassStats {
+    @required
+    sentBytes: Long
+
+    /// Bytes waiting now. A backlog that stays in the stream class means the streams send more
+    /// than the rate.
+    @required
+    backlogBytes: Long
+
+    @required
+    drops: Long
 }
 
 // --- Wi-Fi networks -------------------------------------------------------------------------
@@ -1990,6 +2209,21 @@ structure WifiNetworkRefused {
     /// couldn't open the sealed passphrase), no_secrets_key (the device reports no key to seal
     /// it to; nothing was sent), unsupported (its Helios has no Wi-Fi commands) or apply_failed.
     reason: String
+}
+
+/// The device can't take uplink shaping rules: its Helios is older, or its net module isn't
+/// running (`unsupported`).
+@error("client")
+@httpError(409)
+structure ShapingRefused {
+    message: String
+
+    @required
+    reason: ShapingRefusalReason
+}
+
+enum ShapingRefusalReason {
+    UNSUPPORTED = "unsupported"
 }
 
 /// The device has no camera with this ID.

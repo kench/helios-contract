@@ -10,6 +10,9 @@ use tv.kenley.helios.control#CameraPort
 use tv.kenley.helios.control#PresetNumber
 use tv.kenley.helios.control#LogLines
 use tv.kenley.helios.control#ProfileName
+use tv.kenley.helios.control#ShapingMatch
+use tv.kenley.helios.control#ShapingRateKbps
+use tv.kenley.helios.control#ShapingSource
 use tv.kenley.helios.control#Source
 use tv.kenley.helios.control#SourceCeilingPercent
 use tv.kenley.helios.control#StreamId
@@ -46,6 +49,7 @@ service HeliosDeviceCommands {
         PtzPresetRecall
         PtzPresetSave
         PtzHome
+        NetShapingSet
     ]
 }
 
@@ -427,6 +431,48 @@ enum PtzRefusal {
     NOT_LOCAL = "not_local"
     NO_ANSWER = "no_answer"
     CAMERA_ERROR = "camera_error"
+}
+
+// --- net -----------------------------------------------------------------------------------
+
+/// `helios-net-shaping-set-v1` (Helios's `net.shaping.set`): sets the uplink shaping rules
+/// (LLD 3, section 11), or goes back to `helios.toml`'s. The device saves them and answers;
+/// `helios routes` applies them within seconds, and the `net` shadow reports the result.
+operation NetShapingSet {
+    input := {
+        @required
+        rules: ShapingRulesSetting
+    }
+
+    output := {
+        /// The rules that now apply.
+        @required
+        rules: NetShapingRuleList
+
+        @required
+        source: ShapingSource
+    }
+}
+
+union ShapingRulesSetting {
+    /// These rules, in order, in place of `helios.toml`'s. An empty list shapes nothing.
+    set: NetShapingRuleList
+
+    /// `helios.toml`'s rules.
+    configured: Unit
+}
+
+@length(max: 16)
+list NetShapingRuleList {
+    member: NetShapingRule
+}
+
+structure NetShapingRule {
+    @required
+    match: ShapingMatch
+
+    @required
+    rate_kbps: ShapingRateKbps
 }
 
 /// A secret sealed to the device (LLD 3, section 10.7): HPKE base mode, DHKEM(P-256,

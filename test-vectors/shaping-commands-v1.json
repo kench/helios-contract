@@ -1,0 +1,382 @@
+{
+  "description": "Arguments of the net shaping command (model/device.smithy, HeliosDeviceCommands) as the device receives them: the JSON inside the request's base64 `args`. Helios must accept every valid case and refuse every invalid one as INVALID_MESSAGE, changing nothing; the cloud must produce valid cases only.",
+  "cases": [
+    {
+      "name": "two rules",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "enx*",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "wwan0",
+              "rate_kbps": 4000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "every uplink",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "*",
+              "rate_kbps": 3500
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "no rules (shape nothing)",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": []
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "back to helios.toml",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "configured": {}
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "the lowest and highest rates",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 100
+            },
+            {
+              "match": "eth1",
+              "rate_kbps": 1000000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a 15-character name",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "enx549b4985faed",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a 14-character prefix",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "enx549b4985fae*",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "17 rules",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth1",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth2",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth3",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth4",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth5",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth6",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth7",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth8",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth9",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth10",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth11",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth12",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth13",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth14",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth15",
+              "rate_kbps": 5000
+            },
+            {
+              "match": "eth16",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rate of 99",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 99
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rate of 1000001",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 1000001
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rate as a string",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": "5000"
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rate as a float",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 5000.5
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a 16-character name",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "enx549b4985faedd",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a star in the middle",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "en*0",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "two stars",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "en**",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "an empty match",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a match with a slash",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth/0",
+              "rate_kbps": 5000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rule with no rate",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0"
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a rule with an unknown member",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 5000,
+              "burst": 1
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "both set and configured",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [],
+          "configured": {}
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "rules as a list",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": [
+          {
+            "match": "eth0",
+            "rate_kbps": 5000
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "no rules member",
+      "command": "helios-net-shaping-set-v1",
+      "args": {},
+      "valid": false
+    }
+  ]
+}
