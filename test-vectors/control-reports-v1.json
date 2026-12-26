@@ -3081,15 +3081,6 @@
         "body": {
           "uplinks": [
             {
-              "interface": "eth0",
-              "kind": "ethernet",
-              "operState": "down",
-              "ipv4": [],
-              "sourceRouted": false,
-              "bonding": [],
-              "carrier": false
-            },
-            {
               "interface": "enx0a1b2c3d4e5f",
               "kind": "ethernet",
               "operState": "up",
@@ -3115,6 +3106,15 @@
                   "drops": 1290
                 }
               }
+            },
+            {
+              "interface": "eth0",
+              "kind": "ethernet",
+              "operState": "down",
+              "ipv4": [],
+              "sourceRouted": false,
+              "bonding": [],
+              "carrier": false
             },
             {
               "interface": "usb0",
