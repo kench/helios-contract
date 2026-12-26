@@ -188,17 +188,38 @@ def preset(args):
 
 
 def shaping_set(args):
-    members(args, ["rules"], ["rules"])
+    members(args, ["rules", "delay_threshold_ms"], ["rules"])
+
+    def rule(value):
+        members(
+            value,
+            ["match", "rate_kbps", "auto", "start_from_stream", "min_kbps", "max_kbps"],
+            ["match", "rate_kbps"],
+        )
+        string(value["match"], SHAPING_MATCH, 1, 15)
+        integer(value["rate_kbps"], 100, 1000000)
+        for flag in ("auto", "start_from_stream"):
+            if flag in value:
+                require(isinstance(value[flag], bool), f"{flag} is a boolean")
+        for bound in ("min_kbps", "max_kbps"):
+            if bound in value:
+                integer(value[bound], 100, 1000000)
+        if not value.get("auto", False):
+            for name in ("start_from_stream", "min_kbps", "max_kbps"):
+                require(name not in value, f"{name} only with auto")
+        require(value.get("min_kbps", 0) <= value["rate_kbps"], "min_kbps above rate_kbps")
+        require(value["rate_kbps"] <= value.get("max_kbps", 1000000), "max_kbps below rate_kbps")
 
     def rules(value):
         require(isinstance(value, list), "rules is a list")
         require(len(value) <= 16, "at most 16 rules")
-        for rule in value:
-            members(rule, ["match", "rate_kbps"], ["match", "rate_kbps"])
-            string(rule["match"], SHAPING_MATCH, 1, 15)
-            integer(rule["rate_kbps"], 100, 1000000)
+        for each in value:
+            rule(each)
 
     union(args["rules"], {"set": rules, "configured": unit})
+    if "delay_threshold_ms" in args:
+        require("set" in args["rules"], "delay_threshold_ms only with set")
+        integer(args["delay_threshold_ms"], 10, 500)
 
 
 COMMANDS = {

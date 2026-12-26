@@ -377,6 +377,366 @@
       "command": "helios-net-shaping-set-v1",
       "args": {},
       "valid": false
+    },
+    {
+      "name": "an automatic rule with every field",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "an automatic rule with only auto",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 4000,
+              "auto": true
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "auto false, a fixed rule",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 4000,
+              "auto": false
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "automatic and fixed rules",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "eth0",
+              "rate_kbps": 20000
+            },
+            {
+              "match": "*",
+              "rate_kbps": 1000,
+              "auto": true,
+              "max_kbps": 50000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "bounds equal to the rate",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": true,
+              "min_kbps": 3000,
+              "max_kbps": 3000
+            }
+          ]
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "a delay threshold",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        },
+        "delay_threshold_ms": 40
+      },
+      "valid": true
+    },
+    {
+      "name": "a delay threshold of 10 with no rules",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": []
+        },
+        "delay_threshold_ms": 10
+      },
+      "valid": true
+    },
+    {
+      "name": "a delay threshold of 500",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        },
+        "delay_threshold_ms": 500
+      },
+      "valid": true
+    },
+    {
+      "name": "a delay threshold of 9",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        },
+        "delay_threshold_ms": 9
+      },
+      "valid": false
+    },
+    {
+      "name": "a delay threshold of 501",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        },
+        "delay_threshold_ms": 501
+      },
+      "valid": false
+    },
+    {
+      "name": "a delay threshold as a string",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan*",
+              "rate_kbps": 500,
+              "auto": true,
+              "start_from_stream": true,
+              "min_kbps": 500,
+              "max_kbps": 100000
+            }
+          ]
+        },
+        "delay_threshold_ms": "30"
+      },
+      "valid": false
+    },
+    {
+      "name": "a delay threshold with configured",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "configured": {}
+        },
+        "delay_threshold_ms": 30
+      },
+      "valid": false
+    },
+    {
+      "name": "a minimum without auto",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "min_kbps": 1000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a maximum with auto false",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": false,
+              "max_kbps": 9000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "start from stream without auto",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "start_from_stream": true
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a minimum above the rate",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": true,
+              "min_kbps": 4000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a maximum below the rate",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": true,
+              "max_kbps": 2000
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a minimum of 99",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": true,
+              "min_kbps": 99
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "a maximum of 1000001",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": true,
+              "max_kbps": 1000001
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "auto as a string",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "rate_kbps": 3000,
+              "auto": "true"
+            }
+          ]
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "an automatic rule with no rate",
+      "command": "helios-net-shaping-set-v1",
+      "args": {
+        "rules": {
+          "set": [
+            {
+              "match": "wwan0",
+              "auto": true
+            }
+          ]
+        }
+      },
+      "valid": false
     }
   ]
 }

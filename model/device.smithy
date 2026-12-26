@@ -10,6 +10,7 @@ use tv.kenley.helios.control#CameraPort
 use tv.kenley.helios.control#PresetNumber
 use tv.kenley.helios.control#LogLines
 use tv.kenley.helios.control#ProfileName
+use tv.kenley.helios.control#ShapingDelayThresholdMs
 use tv.kenley.helios.control#ShapingMatch
 use tv.kenley.helios.control#ShapingRateKbps
 use tv.kenley.helios.control#ShapingSource
@@ -442,6 +443,10 @@ operation NetShapingSet {
     input := {
         @required
         rules: ShapingRulesSetting
+
+        /// With `set` only: the delay threshold for automatic rules, ms, kept with the rules.
+        /// Left out: `helios.toml`'s (or the default, 30). `configured` drops it too.
+        delay_threshold_ms: ShapingDelayThresholdMs
     }
 
     output := {
@@ -451,6 +456,11 @@ operation NetShapingSet {
 
         @required
         source: ShapingSource
+
+        /// The delay threshold now in force, ms, and where it comes from.
+        delay_threshold_ms: ShapingDelayThresholdMs
+
+        delay_threshold_source: ShapingSource
     }
 }
 
@@ -467,12 +477,23 @@ list NetShapingRuleList {
     member: NetShapingRule
 }
 
+/// As the Control API's ShapingRule. The device also refuses (INVALID_MESSAGE)
+/// `start_from_stream`, `min_kbps` or `max_kbps` without `auto: true`, and bounds that aren't
+/// `min_kbps <= rate_kbps <= max_kbps`.
 structure NetShapingRule {
     @required
     match: ShapingMatch
 
     @required
     rate_kbps: ShapingRateKbps
+
+    auto: Boolean
+
+    start_from_stream: Boolean
+
+    min_kbps: ShapingRateKbps
+
+    max_kbps: ShapingRateKbps
 }
 
 /// A secret sealed to the device (LLD 3, section 10.7): HPKE base mode, DHKEM(P-256,

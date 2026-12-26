@@ -585,6 +585,14 @@ operation GetUplinkShaping {
         @required
         source: ShapingSource
 
+        /// The delay threshold in force for automatic rules, ms (LLD 3, section 11.11.4).
+        /// Absent when the device's Helios doesn't report it.
+        delayThresholdMs: ShapingDelayThresholdMs
+
+        /// Where the delay threshold comes from: set through this API, or the device's
+        /// `helios.toml` (its default when the file sets none).
+        delayThresholdSource: ShapingSource
+
         /// When the device last reported them.
         reportedAt: DateTime
     }
@@ -598,7 +606,8 @@ operation GetUplinkShaping {
 /// Replaces the device's uplink shaping rules (an AWS IoT command execution,
 /// helios-net-shaping-set-v1, Helios's net.shaping.set). The device keeps them across restarts,
 /// in place of its `helios.toml` ones, until ResetUplinkShaping. An empty list shapes nothing.
-/// The answer comes once the device has saved them; it applies them within seconds, and
+/// A delay threshold given here is kept with them; one left out means the device's
+/// `helios.toml` threshold (or its default). The answer comes once the device has saved them; it applies them within seconds, and
 /// GetDeviceUplinks shows the result. The device must be online: if it doesn't answer in time,
 /// the call fails with DeviceUnreachable and nothing is changed.
 @idempotent
@@ -627,6 +636,44 @@ operation GetUplinkShaping {
             ]
         }
     }
+    {
+        id: "PutUplinkShapingAutomatic"
+        documentation: "An automatic rule that starts from the stream's bitrate, with a delay threshold."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/shaping"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "rules": [
+                {
+                  "match": "wwan*",
+                  "rateKbps": 500,
+                  "auto": true,
+                  "startFromStream": true,
+                  "minKbps": 500,
+                  "maxKbps": 100000
+                }
+              ],
+              "delayThresholdMs": 40
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            rules: [
+                {
+                    match: "wwan*"
+                    rateKbps: 500
+                    auto: true
+                    startFromStream: true
+                    minKbps: 500
+                    maxKbps: 100000
+                }
+            ]
+            delayThresholdMs: 40
+        }
+    }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
 operation PutUplinkShaping {
@@ -639,6 +686,10 @@ operation PutUplinkShaping {
         /// isn't shaped.
         @required
         rules: ShapingRuleList
+
+        /// The delay threshold for automatic rules, ms. Left out: the device's `helios.toml`
+        /// one (or its default, 30).
+        delayThresholdMs: ShapingDelayThresholdMs
     }
 
     output := {
@@ -648,6 +699,11 @@ operation PutUplinkShaping {
 
         @required
         source: ShapingSource
+
+        /// The delay threshold now in force, ms. Absent from a device that doesn't report it.
+        delayThresholdMs: ShapingDelayThresholdMs
+
+        delayThresholdSource: ShapingSource
     }
 
     errors: [
@@ -657,7 +713,8 @@ operation PutUplinkShaping {
     ]
 }
 
-/// Drops the rules set through this API, so the device's `helios.toml` rules apply again (the
+/// Drops the rules and delay threshold set through this API, so the device's `helios.toml`
+/// ones apply again (the
 /// same command as PutUplinkShaping). Resetting a device that has none set succeeds. The device
 /// must be online, as for PutUplinkShaping.
 @idempotent
@@ -676,6 +733,12 @@ operation ResetUplinkShaping {
 
         @required
         source: ShapingSource
+
+        /// The `helios.toml` delay threshold (or the default), ms. Absent from a device that
+        /// doesn't report it.
+        delayThresholdMs: ShapingDelayThresholdMs
+
+        delayThresholdSource: ShapingSource
     }
 
     errors: [
@@ -690,16 +753,37 @@ list ShapingRuleList {
     member: ShapingRule
 }
 
+/// A rule. The device refuses one with startFromStream, minKbps or maxKbps but not auto, or whose
+/// bounds aren't minKbps <= rateKbps <= maxKbps; PutUplinkShaping then fails with
+/// ShapingRefused (`invalid_rule`), and nothing is changed.
 structure ShapingRule {
     /// An interface name (for example wwan0), or a prefix ending in `*` (enx*, or * for every
     /// uplink).
     @required
     match: ShapingMatch
 
-    /// The most the uplink sends, kbit/s: a little below its real upload rate, so the queue
-    /// builds on the device rather than in the modem.
+    /// A fixed rule: the most the uplink sends, kbit/s, a little below its real upload rate so
+    /// the queue builds on the device rather than in the modem. An automatic rule: the rate it
+    /// starts from, or with startFromStream, the rate it starts from while no stream uses the
+    /// uplink. Within minKbps and maxKbps.
     @required
     rateKbps: ShapingRateKbps
+
+    /// Whether the device sets the rate itself from the delay the uplink adds under load, as
+    /// srtla_send measures it (LLD 3, section 11.11). Absent: false, a fixed rate.
+    auto: Boolean
+
+    /// Automatic rules only: start from the bitrate the device's streams send over the uplink
+    /// (times 1.25) rather than from rateKbps. A `helios.toml` automatic rule with no rate is
+    /// reported with this set, and its minimum as rateKbps.
+    startFromStream: Boolean
+
+    /// Automatic rules only: the lowest rate it sets, kbit/s. Absent: 500, or rateKbps if lower.
+    minKbps: ShapingRateKbps
+
+    /// Automatic rules only: the highest rate it sets, kbit/s, a safety bound. Absent: 100,000,
+    /// or rateKbps if higher.
+    maxKbps: ShapingRateKbps
 }
 
 @length(min: 1, max: 15)
@@ -708,6 +792,11 @@ string ShapingMatch
 
 @range(min: 100, max: 1000000)
 integer ShapingRateKbps
+
+/// How much delay beyond the device an automatic uplink may add under load before its rate is
+/// cut, ms (LLD 3, section 11.11.4). The device's default is 30.
+@range(min: 10, max: 500)
+integer ShapingDelayThresholdMs
 
 enum ShapingSource {
     /// The device's `helios.toml` (`[modules.net.shaping]`).
@@ -719,12 +808,16 @@ enum ShapingSource {
 
 /// One uplink's shaping, as the device applied it.
 structure UplinkShaping {
-    /// The matching rule's rate, kbit/s.
+    /// The rate applied now, kbit/s: the matching rule's, or for an automatic rule, the rate
+    /// it has set.
     @required
     rateKbps: ShapingRateKbps
 
     @required
     state: UplinkShapingState
+
+    /// For an automatic rule, how it sets the rate (absent for a fixed one).
+    auto: UplinkShapingAuto
 
     /// The queue the device put on it, when applied.
     queue: ShapingQueue
@@ -737,6 +830,49 @@ structure UplinkShaping {
 
     /// Why it isn't applied, for people, when it failed.
     error: String
+}
+
+/// An automatic uplink's controller, as the device last reported it (LLD 3, section 11.11).
+structure UplinkShapingAuto {
+    /// The rate it started from, kbit/s.
+    @required
+    startKbps: ShapingRateKbps
+
+    /// The bounds in force, defaults filled in.
+    @required
+    minKbps: ShapingRateKbps
+
+    @required
+    maxKbps: ShapingRateKbps
+
+    @required
+    phase: ShapingAutoPhase
+
+    @required
+    signal: ShapingAutoSignal
+
+    /// The delay beyond the device under load, ms (the round trip less its baseline and the
+    /// device's own queue), when there is a signal.
+    delayMs: Integer
+
+    /// The uplink's idle round trip to the ingest server, ms, when there is a signal.
+    baselineMs: Integer
+}
+
+enum ShapingAutoPhase {
+    /// Doubling the rate each second until the delay first rises.
+    FAST_START = "fast_start"
+
+    /// Following the link: cutting when the delay rises, raising slowly while it stays low.
+    TRACKING = "tracking"
+}
+
+enum ShapingAutoSignal {
+    /// srtla_send's statistics for this uplink drive the rate.
+    SRTLA = "srtla"
+
+    /// No stream measures this uplink: it holds its start rate.
+    NONE = "none"
 }
 
 enum UplinkShapingState {
@@ -1834,6 +1970,11 @@ structure StreamDesired {
     record: Boolean
 }
 
+enum BitrateCapReason {
+    /// The uplinks' automatic shaping rates.
+    SHAPING = "shaping"
+}
+
 structure StreamReported {
     @required
     state: StreamState
@@ -1858,6 +1999,14 @@ structure StreamReported {
 
     /// An adaptive RTMP stream's ceiling from its camera's bitrate.
     bitrateCeilingKbps: Integer
+
+    /// A cap on the encoder's bitrate below bitrateKbps, kbps, while one applies: for an SRTLA
+    /// stream whose uplinks all have shaping, 85% of their current rates (LLD 3, section
+    /// 11.11.7).
+    bitrateCapKbps: Integer
+
+    /// Why bitrateCapKbps applies.
+    bitrateCapReason: BitrateCapReason
 
     /// The camera's video bitrate (RTMP), kbps.
     sourceKbps: Integer
@@ -2212,7 +2361,8 @@ structure WifiNetworkRefused {
 }
 
 /// The device can't take uplink shaping rules: its Helios is older, or its net module isn't
-/// running (`unsupported`).
+/// running, or it's older than a field the call uses (`unsupported`); or a rule's automatic
+/// fields don't fit together (`invalid_rule`).
 @error("client")
 @httpError(409)
 structure ShapingRefused {
@@ -2224,6 +2374,9 @@ structure ShapingRefused {
 
 enum ShapingRefusalReason {
     UNSUPPORTED = "unsupported"
+
+    /// A rule's automatic fields don't fit together (see ShapingRule).
+    INVALID_RULE = "invalid_rule"
 }
 
 /// The device has no camera with this ID.

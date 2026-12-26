@@ -116,6 +116,17 @@ AWS ones. In practice that means:
   `GetUplinkShaping` reads the `net` shadow's `shaping`; rules that don't fit `ShapingRule`
   are left out. What each uplink applied (CAKE or HTB, its classes' counters, or why not) is
   `shaping` in `GetDeviceUplinks`.
+- Automatic shaping (LLD 3, section 11.11): a rule with `auto: true` has the device set the
+  rate itself, from the delay the uplink adds under load as srtla_send measures it, between
+  `minKbps` and `maxKbps` (defaults 500 and 100,000). `rateKbps` stays required: it's the rate
+  an automatic rule starts from or, with `startFromStream`, the one it holds while no stream
+  uses the uplink. The automatic fields without `auto`, or bounds that aren't
+  `minKbps <= rateKbps <= maxKbps`, are `ShapingRefused` (`invalid_rule`). `delayThresholdMs`
+  (10 to 500 ms, default 30) is set with the rules and dropped by `ResetUplinkShaping`. Each
+  automatic uplink reports `auto` (its start rate, bounds, phase, signal, delay and baseline)
+  in `GetDeviceUplinks`, with `rateKbps` the rate it has set. An SRTLA stream whose uplinks
+  are all shaped is capped at 85% of their rates: `bitrateCapKbps` and `bitrateCapReason` in
+  its status.
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations
