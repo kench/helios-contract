@@ -30,7 +30,7 @@ model/
   bootstrap.smithy   device API: Bootstrap, AnswerChallenge, plus protocol tests
   admin.smithy       admin API: the Device resource and its operations
   control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream and Camera resources
-  device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz (not an HTTP API)
+  device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz, net shaping (not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
 test-vectors/
   challenge-v1.json  challenge message, digest and signature vectors (TEST KEY ONLY)
@@ -38,6 +38,7 @@ test-vectors/
   display-commands-v1.json valid and invalid arguments of the display commands
   power-commands-v1.json   valid and invalid arguments of the power commands
   ptz-commands-v1.json     valid and invalid arguments of the ptz (camera) commands
+  shaping-commands-v1.json valid and invalid arguments of the net shaping command
   control-reports-v1.json  a device's reports in, the Control API's read responses out
 scripts/
   generate_challenge_vectors.py   regenerates challenge-v1.json
@@ -104,6 +105,17 @@ AWS ones. In practice that means:
   Moving a camera that may be on air, and replacing a preset, are changes clients ask the
   person about first. `ListCameras` reads the `ptz` shadow, in camera ID order; entries that
   don't fit `CameraSummary` are left out.
+- Uplink shaping (LLD 3, section 11): each shaped uplink sends at most its rule's rate, with
+  the device's own control traffic (MQTT, its HTTPS calls) ahead of its streams, so commands
+  still reach a device whose stream fills its uplink. Rules are ordered `{match, rateKbps}`
+  pairs (an interface name or a prefix ending in `*`; 100 to 1,000,000 kbit/s; at most 16),
+  and an uplink takes the first that matches. `PutUplinkShaping` replaces them and
+  `ResetUplinkShaping` goes back to the device's `helios.toml` ones, both through one AWS IoT
+  command execution (`helios-net-shaping-set-v1`; Helios's `net` module), answered once the
+  device has saved them. A Helios without it is `ShapingRefused` (409, `unsupported`).
+  `GetUplinkShaping` reads the `net` shadow's `shaping`; rules that don't fit `ShapingRule`
+  are left out. What each uplink applied (CAKE or HTB, its classes' counters, or why not) is
+  `shaping` in `GetDeviceUplinks`.
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations

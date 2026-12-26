@@ -22,6 +22,7 @@ SIZE = re.compile(r"^[0-9]{2,4}x[0-9]{2,4}$")
 CAMERA_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 CAMERA_NAME = re.compile(r"^[^\x00-\x1F\x7F\s]([^\x00-\x1F\x7F]*[^\x00-\x1F\x7F\s])?$")
 CAMERA_ADDRESS = re.compile(r"^[0-9A-Fa-f.:]+$")
+SHAPING_MATCH = re.compile(r"^([A-Za-z0-9_.-]{1,15}|[A-Za-z0-9_.-]{0,14}\*)$")
 
 
 class Invalid(Exception):
@@ -185,6 +186,21 @@ def preset(args):
     integer(args["preset"], 0, 255)
 
 
+
+def shaping_set(args):
+    members(args, ["rules"], ["rules"])
+
+    def rules(value):
+        require(isinstance(value, list), "rules is a list")
+        require(len(value) <= 16, "at most 16 rules")
+        for rule in value:
+            members(rule, ["match", "rate_kbps"], ["match", "rate_kbps"])
+            string(rule["match"], SHAPING_MATCH, 1, 15)
+            integer(rule["rate_kbps"], 100, 1000000)
+
+    union(args["rules"], {"set": rules, "configured": unit})
+
+
 COMMANDS = {
     "helios-stream-start-v1": stream_only,
     "helios-stream-stop-v1": stream_only,
@@ -197,6 +213,7 @@ COMMANDS = {
     "helios-ptz-preset-recall-v1": preset,
     "helios-ptz-preset-save-v1": preset,
     "helios-ptz-home-v1": camera_only,
+    "helios-net-shaping-set-v1": shaping_set,
 }
 
 
