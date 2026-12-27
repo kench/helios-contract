@@ -120,13 +120,14 @@ AWS ones. In practice that means:
   rate itself, from the delay the uplink adds under load as srtla_send measures it, between
   `minKbps` and `maxKbps` (defaults 500 and 100,000). `rateKbps` stays required: it's the rate
   an automatic rule starts from or, with `startFromStream`, the one it holds while no stream
-  uses the uplink. The automatic fields without `auto`, or bounds that aren't
+  uses the uplink; with a stream, `startFromStream` starts from (bitrate + audio) / 0.85, the
+  rate the cap below leaves the stream its full bitrate at. The automatic fields without `auto`, or bounds that aren't
   `minKbps <= rateKbps <= maxKbps`, are `ShapingRefused` (`invalid_rule`). `delayThresholdMs`
   (10 to 500 ms, default 30) is set with the rules and dropped by `ResetUplinkShaping`. Each
   automatic uplink reports `auto` (its start rate, bounds, phase, signal, delay and baseline)
   in `GetDeviceUplinks`, with `rateKbps` the rate it has set. An SRTLA stream whose uplinks
-  are all shaped is capped at 85% of their rates: `bitrateCapKbps` and `bitrateCapReason` in
-  its status.
+  are all shaped is capped at 85% of their rates less its audio (at least 100 kbit/s), while
+  that's below its bitrate: `bitrateCapKbps` and `bitrateCapReason` in its status.
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations
