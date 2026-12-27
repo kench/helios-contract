@@ -779,9 +779,11 @@ structure ShapingRule {
     /// srtla_send measures it (LLD 3, section 11.11). Absent: false, a fixed rate.
     auto: Boolean
 
-    /// Automatic rules only: start from the bitrate the device's streams send over the uplink
-    /// (times 1.25) rather than from rateKbps. A `helios.toml` automatic rule with no rate is
-    /// reported with this set, and its minimum as rateKbps.
+    /// Automatic rules only: start from what the device's streams send over the uplink rather
+    /// than from rateKbps: their bitrate with their audio, divided by 0.85, the rate at which the
+    /// encoder cap (bitrateCapKbps) leaves them their full bitrate. 3092 kbit/s for a 2500 kbit/s
+    /// stream with 128 kbit/s of AAC. A `helios.toml` automatic rule with no rate is reported
+    /// with this set, and its minimum as rateKbps.
     startFromStream: Boolean
 
     /// Automatic rules only: the lowest rate it sets, kbit/s. Absent: 500, or rateKbps if lower.
@@ -869,7 +871,9 @@ enum ShapingAutoPhase {
     /// Doubling the rate each second until the delay first rises.
     FAST_START = "fast_start"
 
-    /// Following the link: cutting when the delay rises, raising slowly while it stays low.
+    /// Following the link: cutting when the delay rises, raising slowly while it stays low. Below
+    /// its start rate, low delay alone raises it, up to the start: a bonded uplink the stream has
+    /// moved off after a cut climbs back.
     TRACKING = "tracking"
 }
 
@@ -2042,8 +2046,9 @@ structure StreamReported {
     bitrateCeilingKbps: Integer
 
     /// A cap on the encoder's bitrate below bitrateKbps, kbps, while one applies: for an SRTLA
-    /// stream whose uplinks all have shaping, 85% of their current rates (LLD 3, section
-    /// 11.11.7).
+    /// stream whose uplinks all have shaping, 85% of their current rates less the stream's audio
+    /// (128 kbit/s, none without audio), at least 100 (LLD 3, section 11.11.7). Absent once that
+    /// is at or above bitrateKbps.
     bitrateCapKbps: Integer
 
     /// Why bitrateCapKbps applies.
