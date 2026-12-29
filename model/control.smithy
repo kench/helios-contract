@@ -95,6 +95,8 @@ resource Stream {
         StopStream
         SetStreamDestination
         GetStreamStatus
+        GetStreamMetrics
+        ListStreamSessions
     ]
 }
 

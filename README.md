@@ -30,7 +30,9 @@ model/
   bootstrap.smithy   device API: Bootstrap, AnswerChallenge, plus protocol tests
   admin.smithy       admin API: the Device resource and its operations
   control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream and Camera resources
+  control-metrics.smithy  control API: a stream's metrics sessions and windows (LLD 15)
   device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz, net shaping (not an HTTP API)
+  events.smithy      device events: stream.metrics (MQTT, not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
 test-vectors/
   challenge-v1.json  challenge message, digest and signature vectors (TEST KEY ONLY)
@@ -40,9 +42,11 @@ test-vectors/
   ptz-commands-v1.json     valid and invalid arguments of the ptz (camera) commands
   shaping-commands-v1.json valid and invalid arguments of the net shaping command
   control-reports-v1.json  a device's reports in, the Control API's read responses out
+  stream-events-v1.json    valid and invalid stream.metrics messages, topic and envelope
 scripts/
   generate_challenge_vectors.py   regenerates challenge-v1.json
   check_command_vectors.py        checks the command vectors against a reference reading of the model
+  check_event_vectors.py          checks the event vectors against a reference reading of the model
   check_challenge_vectors.py      checks the vector files (run in CI)
   check_report_vectors.py         checks the report vectors against the built Control API OpenAPI
   requirements.txt                Python dependencies for both scripts
@@ -148,6 +152,16 @@ AWS ones. In practice that means:
   latency in milliseconds); its documentation lists every rule, which the service and the
   device both enforce.
 - `Pin` is `@sensitive`, so generated code redacts it from `toString` and logs.
+- Device events (`events.smithy`, `HeliosDeviceEvents`) are MQTT messages, not an API: each
+  operation's input is the `payload` of Helios's envelope `{"v", "id", "ts", "thing", "module",
+  "type", "payload"}` on `helios/<thing>/evt/<module>`, snake_case like the commands. The first
+  is `stream.metrics` (LLD 15): one 10 s window of a live stream's encoder, output and per-link
+  figures, under 5 KB, with links named by interface and never by address.
+- `ListStreamSessions` and `GetStreamMetrics` (`control-metrics.smithy`) read what the cloud
+  kept from those events (session summaries 28 days, windows 14), so they work while the
+  device is offline. `GetStreamMetrics` takes `afterSeq` (only newer windows, to follow a live
+  session) and `step` (`10s`, `1m`, `5m`: windows merged into buckets, the lowest minimum, the
+  highest maximum and averages weighted by samples).
 
 ## Building
 
@@ -155,6 +169,7 @@ AWS ones. In practice that means:
 smithy build        # needs the Smithy CLI (1.75.0); Maven dependencies come from smithy-build.json
 python3 scripts/check_challenge_vectors.py test-vectors/challenge-*.json   # needs `cryptography`
 python3 scripts/check_command_vectors.py test-vectors/*-commands-v*.json
+python3 scripts/check_event_vectors.py test-vectors/*-events-v*.json
 python3 scripts/check_report_vectors.py \
   build/smithy/control-api/openapi/HeliosControl.openapi.json test-vectors/control-reports-v*.json
 ```
@@ -222,8 +237,9 @@ python3 scripts/generate_challenge_vectors.py > test-vectors/challenge-v1.json
   `smithy build`, which fails on any validation error, and uploads the OpenAPI files as the
   `openapi` artifact. It also runs `check_report_vectors.py`, so every recorded response fits
   the API the model generates.
-- **Challenge test vectors:** runs `check_challenge_vectors.py` on the challenge vectors and
-  `check_command_vectors.py` on the command vectors.
+- **Challenge test vectors:** runs `check_challenge_vectors.py` on the challenge vectors,
+  `check_command_vectors.py` on the command vectors and `check_event_vectors.py` on the event
+  vectors.
 - **Release:** pushing a tag `vX.Y.Z` (once both jobs pass) creates a GitHub release with the
   OpenAPI files and the test vectors attached.
 
@@ -243,7 +259,7 @@ them. They are run by the consumers: `helios-cloud` against its Java implementat
 - [x] Fix any validator findings from the first CI run of `smithy build`.
 - [x] CI: run `smithy build`, check the challenge vectors, and attach the OpenAPI outputs to
       each tagged release.
-- [ ] Add the MQTT message shapes from LLD 2.
+- [ ] Add the MQTT message shapes from LLD 2 (events: `stream.metrics` so far, in `events.smithy`).
 
 ## License
 
