@@ -81,6 +81,9 @@ jobs:
       - name: Check command vectors
         run: python scripts/check_command_vectors.py test-vectors/*-commands-v*.json
 
+      - name: Check event vectors
+        run: python scripts/check_event_vectors.py test-vectors/*-events-v*.json
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')

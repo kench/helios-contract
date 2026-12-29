@@ -22,6 +22,7 @@ they bump the submodule.
 smithy build                     # Smithy CLI 1.75.0 (pinned in ci.yml); fails on any validation error
 python3 scripts/check_challenge_vectors.py test-vectors/challenge-*.json   # needs `cryptography`
 python3 scripts/check_command_vectors.py test-vectors/*-commands-v*.json
+python3 scripts/check_event_vectors.py test-vectors/*-events-v*.json
 ```
 
 ## Rules
