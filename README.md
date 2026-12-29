@@ -153,8 +153,9 @@ AWS ones. In practice that means:
   device both enforce.
 - `Pin` is `@sensitive`, so generated code redacts it from `toString` and logs.
 - Device events (`events.smithy`, `HeliosDeviceEvents`) are MQTT messages, not an API: each
-  operation's input is the `payload` of Helios's envelope `{"v", "id", "ts", "thing", "module",
-  "type", "payload"}` on `helios/<thing>/evt/<module>`, snake_case like the commands. The first
+  operation's input is the `payload` of Helios's envelope `{"v", "id", "correlation_id", "ts",
+  "thing", "module", "type", "payload"}` (`correlation_id` null on an event) on
+  `helios/<thing>/evt/<module>`, snake_case like the commands. The first
   is `stream.metrics` (LLD 15): one 10 s window of a live stream's encoder, output and per-link
   figures, under 5 KB, with links named by interface and never by address.
 - `ListStreamSessions` and `GetStreamMetrics` (`control-metrics.smithy`) read what the cloud

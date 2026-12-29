@@ -11,8 +11,9 @@ use tv.kenley.helios.contract#DateTime
 
 /// The events a device publishes to the cloud (LLD 15; HLD section 7.1). Not an HTTP API: each
 /// operation is one event type, published with QoS 1 to `helios/<thing>/evt/<module>` in
-/// Helios's envelope `{"v", "id", "ts", "thing", "module", "type", "payload"}`, with the input
-/// below as `payload`. Events have no answer.
+/// Helios's envelope `{"v", "id", "correlation_id", "ts", "thing", "module", "type", "payload"}`,
+/// with the input below as `payload`. `correlation_id` is a command's ID on a response; on an
+/// event it is null (Helios always sends the member). Events have no answer.
 ///
 /// Field names are snake_case, as Helios's shadows and commands use. Receivers ignore members
 /// they don't know, so new optional members can be added within `v` 1.
