@@ -910,6 +910,143 @@
       "valid": true
     },
     {
+      "name": "as Helios sends it: correlation_id null",
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/stream",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000E2",
+        "correlation_id": null,
+        "ts": "2026-12-28T20:00:10.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "stream",
+        "type": "stream.metrics",
+        "payload": {
+          "stream_id": "pocket",
+          "session_id": "01JDA0000000000000000000S1",
+          "seq": 42,
+          "window": {
+            "start": "2026-12-28T20:00:00.000Z",
+            "duration_ms": 10000,
+            "samples": 10
+          },
+          "encoder": {
+            "kind": "ffmpeg",
+            "fps": {
+              "min": 29.8,
+              "avg": 30.0,
+              "max": 30.1
+            },
+            "bitrate_kbps": {
+              "min": 5800,
+              "avg": 6010,
+              "max": 6400
+            },
+            "drop_frames": 0,
+            "dup_frames": 0,
+            "speed": {
+              "min": 1.0,
+              "avg": 1.0,
+              "max": 1.01
+            }
+          },
+          "source_kbps": {
+            "min": 2900,
+            "avg": 3050,
+            "max": 3200
+          },
+          "output": {
+            "id": "kenley",
+            "transport": "srtla",
+            "state": "up",
+            "negotiated_latency_ms": 2000,
+            "active_links": {
+              "min": 2,
+              "max": 2
+            },
+            "total_links": 2,
+            "links": [
+              {
+                "interface": "wlan0",
+                "kind": "wifi",
+                "connected_s": 10,
+                "weak_s": 0,
+                "timed_out": 0,
+                "rtt_ms": {
+                  "min": 38,
+                  "avg": 45.2,
+                  "max": 120
+                },
+                "rtt_min_ms": 31,
+                "bitrate_kbps": {
+                  "min": 2400,
+                  "avg": 3000.5,
+                  "max": 3600
+                },
+                "window": {
+                  "min": 40,
+                  "avg": 60,
+                  "max": 80
+                },
+                "in_flight": {
+                  "min": 10,
+                  "avg": 20.1,
+                  "max": 35
+                },
+                "naks": 3,
+                "cc_loss_permille": {
+                  "min": 0,
+                  "avg": 1.2,
+                  "max": 6
+                },
+                "tx_bytes": 3810000,
+                "tx_dropped": 0,
+                "wifi_signal_dbm": -61,
+                "shaping_rate_kbps": 8000
+              },
+              {
+                "interface": "eth0",
+                "kind": "ethernet",
+                "connected_s": 10,
+                "weak_s": 0,
+                "timed_out": 0,
+                "rtt_ms": {
+                  "min": 38,
+                  "avg": 45.2,
+                  "max": 120
+                },
+                "rtt_min_ms": 31,
+                "bitrate_kbps": {
+                  "min": 2400,
+                  "avg": 3000.5,
+                  "max": 3600
+                },
+                "window": {
+                  "min": 40,
+                  "avg": 60,
+                  "max": 80
+                },
+                "in_flight": {
+                  "min": 10,
+                  "avg": 20.1,
+                  "max": 35
+                },
+                "naks": 3,
+                "cc_loss_permille": {
+                  "min": 0,
+                  "avg": 1.2,
+                  "max": 6
+                },
+                "tx_bytes": 3810000,
+                "tx_dropped": 0
+              }
+            ]
+          }
+        }
+      },
+      "valid": true,
+      "note": "Helios's envelope always has correlation_id; it's null on an event"
+    },
+    {
       "name": "seven links",
       "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/stream",
       "message": {
@@ -3156,6 +3293,143 @@
       },
       "valid": false,
       "note": "kind is free text, so a long one is valid in itself; the message as a whole is too big"
+    },
+    {
+      "name": "an event with a correlation_id",
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/stream",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000E3",
+        "correlation_id": "01JDA0000000000000000000C1",
+        "ts": "2026-12-28T20:00:10.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "stream",
+        "type": "stream.metrics",
+        "payload": {
+          "stream_id": "pocket",
+          "session_id": "01JDA0000000000000000000S1",
+          "seq": 42,
+          "window": {
+            "start": "2026-12-28T20:00:00.000Z",
+            "duration_ms": 10000,
+            "samples": 10
+          },
+          "encoder": {
+            "kind": "ffmpeg",
+            "fps": {
+              "min": 29.8,
+              "avg": 30.0,
+              "max": 30.1
+            },
+            "bitrate_kbps": {
+              "min": 5800,
+              "avg": 6010,
+              "max": 6400
+            },
+            "drop_frames": 0,
+            "dup_frames": 0,
+            "speed": {
+              "min": 1.0,
+              "avg": 1.0,
+              "max": 1.01
+            }
+          },
+          "source_kbps": {
+            "min": 2900,
+            "avg": 3050,
+            "max": 3200
+          },
+          "output": {
+            "id": "kenley",
+            "transport": "srtla",
+            "state": "up",
+            "negotiated_latency_ms": 2000,
+            "active_links": {
+              "min": 2,
+              "max": 2
+            },
+            "total_links": 2,
+            "links": [
+              {
+                "interface": "wlan0",
+                "kind": "wifi",
+                "connected_s": 10,
+                "weak_s": 0,
+                "timed_out": 0,
+                "rtt_ms": {
+                  "min": 38,
+                  "avg": 45.2,
+                  "max": 120
+                },
+                "rtt_min_ms": 31,
+                "bitrate_kbps": {
+                  "min": 2400,
+                  "avg": 3000.5,
+                  "max": 3600
+                },
+                "window": {
+                  "min": 40,
+                  "avg": 60,
+                  "max": 80
+                },
+                "in_flight": {
+                  "min": 10,
+                  "avg": 20.1,
+                  "max": 35
+                },
+                "naks": 3,
+                "cc_loss_permille": {
+                  "min": 0,
+                  "avg": 1.2,
+                  "max": 6
+                },
+                "tx_bytes": 3810000,
+                "tx_dropped": 0,
+                "wifi_signal_dbm": -61,
+                "shaping_rate_kbps": 8000
+              },
+              {
+                "interface": "eth0",
+                "kind": "ethernet",
+                "connected_s": 10,
+                "weak_s": 0,
+                "timed_out": 0,
+                "rtt_ms": {
+                  "min": 38,
+                  "avg": 45.2,
+                  "max": 120
+                },
+                "rtt_min_ms": 31,
+                "bitrate_kbps": {
+                  "min": 2400,
+                  "avg": 3000.5,
+                  "max": 3600
+                },
+                "window": {
+                  "min": 40,
+                  "avg": 60,
+                  "max": 80
+                },
+                "in_flight": {
+                  "min": 10,
+                  "avg": 20.1,
+                  "max": 35
+                },
+                "naks": 3,
+                "cc_loss_permille": {
+                  "min": 0,
+                  "avg": 1.2,
+                  "max": 6
+                },
+                "tx_bytes": 3810000,
+                "tx_dropped": 0
+              }
+            ]
+          }
+        }
+      },
+      "valid": false,
+      "note": "correlation_id is only for responses to commands"
     }
   ]
 }

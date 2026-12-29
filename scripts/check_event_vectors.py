@@ -3,7 +3,8 @@
 model/events.smithy: every case marked valid must pass it and every invalid one must fail it.
 
 Each case is one MQTT message as a device publishes it: its topic and the envelope
-`{"v", "id", "ts", "thing", "module", "type", "payload"}`, with the payload one of
+`{"v", "id", "correlation_id", "ts", "thing", "module", "type", "payload"}` (`correlation_id`
+null or absent on an event), with the payload one of
 HeliosDeviceEvents' inputs. The reference covers what the model says (required members, no
 unknown members, ranges, patterns, the link limit) and the 5 KB message budget (LLD 15,
 section 4.3). Receivers ignore unknown members in practice; the vectors pin what devices send,
@@ -174,9 +175,11 @@ EVENTS = {("stream", "stream.metrics"): stream_metrics}
 def message(topic, envelope):
     members(
         envelope,
-        ("v", "id", "ts", "thing", "module", "type", "payload"),
+        ("v", "id", "correlation_id", "ts", "thing", "module", "type", "payload"),
         ("v", "id", "ts", "thing", "module", "type", "payload"),
     )
+    # Helios's envelope has it on every message: a command's ID on a response, null otherwise.
+    require(envelope.get("correlation_id") is None, "an event has no correlation_id")
     require(envelope["v"] == 1, f"unknown envelope version {envelope['v']!r}")
     string(envelope["id"], ULID)
     date_time(envelope["ts"])
