@@ -20,6 +20,13 @@ use tv.kenley.helios.contract#ThingName
 /// adjust the streams (HLD section 7.3). Served by the bootstrap service's REST API under
 /// /v1/control. Authenticated with AWS IAM (SigV4, API Gateway): callers assume helios-operator.
 ///
+/// Browsers call the same operations with access tokens from the identity provider instead
+/// (Helios LLD 16). A token's caller may use a device when one of their teams has the level the
+/// operation needs on it (SetDeviceAccess in the admin API): `read` for reads, `write` for
+/// changes. A device they can't read is DeviceNotFound, so its existence isn't confirmed;
+/// one they can read but not change is AccessDenied. ListDevices lists only the devices they
+/// can read, so a page may hold fewer than maxResults. IAM callers may use every device.
+///
 /// Changes are commands to the device (HeliosDeviceCommands; the page "Helios - State
 /// Management: Tenets and Practices"): the device must be online, applies a change whole or not
 /// at all, and answers within seconds, so a change's response shows the stream as it is after
@@ -41,6 +48,7 @@ service HeliosControl {
         ValidationException
         RateLimited
         InternalError
+        AccessDenied
     ]
 }
 
@@ -2486,6 +2494,13 @@ structure DevicePowerRefused {
 
 list StreamIdList {
     member: StreamId
+}
+
+/// The caller's teams may read this device but not change it.
+@error("client")
+@httpError(403)
+structure AccessDenied {
+    message: String
 }
 
 /// The device didn't answer the command in time: it may be offline.

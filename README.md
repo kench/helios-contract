@@ -71,6 +71,12 @@ AWS ones. In practice that means:
   authorization on API Gateway (the control API's callers assume `helios-operator`). The device
   API has no authentication. All three are served by one API Gateway REST API, under
   `/v1/device`, `/v1/admin` and `/v1/control`.
+- Browsers call the control API with access tokens from the identity provider instead (Helios
+  LLD 16). A token's caller may use a device when one of their teams has the level the
+  operation needs on it, set with the admin API's `SetDeviceAccess` (`read` or `write`; `write`
+  implies `read`). A device they can't read is `DeviceNotFound` (404); one they can read but not
+  change is `AccessDenied` (403); `ListDevices` lists only what they can read, so a page may hold
+  fewer than `maxResults`.
 - Control API changes (`StartStream`, `StopStream`, `UpdateStream`, `SetStreamDestination`)
   write the device's `stream` shadow and return 202: the device applies them when it can and
   reports the result in `GetStream` (`pending`, `rejected`). They take an optional
