@@ -33,6 +33,7 @@ resource Device {
     list: ListDevices
     operations: [
         SetDeviceStatus
+        SetDeviceAccess
         SetDevicePin
         PutChallengeKey
         DeleteChallengeKey
@@ -213,6 +214,32 @@ operation SetDeviceStatus {
     ]
 }
 
+/// Replaces which teams may use the device through the Control API with tokens (Helios LLD 16):
+/// each team in `access` gets that level, and every other team loses access. An empty map leaves
+/// the device to the admin team. Teams are the identity provider's (kench/identity-provider);
+/// IAM callers of the Control API aren't affected.
+@idempotent
+@http(method: "PUT", uri: "/v1/admin/devices/{deviceId}/access", code: 200)
+operation SetDeviceAccess {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        access: DeviceAccess
+    }
+
+    output := {
+        @required
+        device: DeviceDescription
+    }
+
+    errors: [
+        DeviceNotFound
+    ]
+}
+
 /// Replaces the stored PIN. Change the PIN on the device's token first, then
 /// call this. If the order is wrong, the device spends one PIN try and stops.
 @idempotent
@@ -285,6 +312,24 @@ enum DeviceRole {
 enum DeviceStatus {
     ACTIVE = "active"
     DISABLED = "disabled"
+}
+
+/// A team's ID in the identity provider: a lowercase UUID (version 7, or 4 for older teams).
+@pattern("^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+string TeamId
+
+/// What a team may do with a device: `read` for the Control API's reads, `write` for its
+/// changes too.
+enum AccessLevel {
+    READ = "read"
+    WRITE = "write"
+}
+
+/// The teams that may use a device, and how.
+@length(max: 50)
+map DeviceAccess {
+    key: TeamId
+    value: AccessLevel
 }
 
 @length(min: 1, max: 256)
@@ -375,6 +420,10 @@ structure DeviceDescription {
     challenge: ChallengeKeyDescription
 
     aws: AwsSettings
+
+    /// The teams that may use the device through the Control API with tokens. Absent when
+    /// none are set.
+    access: DeviceAccess
 
     lastSeen: LastSeen
 
