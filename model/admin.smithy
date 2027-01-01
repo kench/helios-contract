@@ -142,6 +142,7 @@ operation UpdateDevice {
 }
 
 /// Deletes a device record and frees its MACs. Only allowed while the device is disabled.
+/// Its location history (the Control API's ListDeviceLocations) is deleted with it.
 @idempotent
 @http(method: "DELETE", uri: "/v1/admin/devices/{deviceId}", code: 204)
 operation DeleteDevice {

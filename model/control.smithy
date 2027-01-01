@@ -66,6 +66,7 @@ resource Device {
         ListInputs
         ListProfiles
         GetDeviceLocation
+        ListDeviceLocations
         GetDeviceUplinks
         GetUplinkShaping
         PutUplinkShaping
