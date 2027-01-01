@@ -12,6 +12,10 @@ use tv.kenley.helios.contract#DeviceNotFound
 // while the device was offline never reach the cloud, so a history can have gaps. Deleting
 // the device (the admin API's DeleteDevice) deletes its history. These reads come from the
 // cloud's store, not the device, so they work while it's offline.
+//
+// Since LLD 18 the history also keeps the positions the cloud finds from a device's Wi-Fi and
+// Bluetooth scans (`source` network), and the latest of those is GetDeviceLocation's
+// `networkLocation`. A `not_found` lookup isn't a position, so it isn't in the history.
 
 /// Lists a device's past fixes, newest first, from its last 30 days. Empty when it has none in
 /// the range (no fix, no gps module, or nothing reported since the history began).
@@ -64,18 +68,33 @@ list DeviceLocationRecordList {
     member: DeviceLocationRecord
 }
 
-/// One fix the device reported.
+/// Where a position in the history came from.
+enum LocationSource {
+    /// The device's GPS receiver.
+    GPS = "gps"
+
+    /// The cloud's lookup of the device's Wi-Fi and Bluetooth scan (LLD 18).
+    NETWORK = "network"
+}
+
+/// One position the device reported, or the cloud found from its scan.
 structure DeviceLocationRecord {
-    /// The fix, as GetDeviceLocation returns it: mode 2d or 3d, with a position. Its `time` is
-    /// the receiver's; when the receiver gave none, it's `receivedAt`.
+    /// The position, as GetDeviceLocation returns a fix: mode 2d or 3d, with a position. Its
+    /// `time` is the receiver's; when the receiver gave none, it's `receivedAt`. A network
+    /// position is mode 2d, with `time` the scan's and `horizontalErrorM` the provider's
+    /// accuracy radius.
     @required
     fix: GpsFix
+
+    /// Where it came from. Absent on rows stored before LLD 18: those are `gps`.
+    source: LocationSource
 
     /// Satellites used in the fix, when the device reported them.
     @range(min: 0)
     satellitesUsed: Integer
 
-    /// When AWS IoT received the report. The fix is kept 30 days from then.
+    /// When AWS IoT received the report (for a network position, the scan). It's kept 30 days
+    /// from then.
     @required
     receivedAt: DateTime
 }

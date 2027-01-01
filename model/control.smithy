@@ -319,6 +319,13 @@ operation GetDeviceLocation {
 
         /// When the device last reported its gps state.
         reportedAt: DateTime
+
+        /// The cloud's latest position from the device's Wi-Fi and Bluetooth scans (LLD 18),
+        /// when the device sends them: only devices with the network position on, and only
+        /// while they have no `good` GPS fix. It comes from the cloud, so a device serving this
+        /// API itself (LLD 13) leaves it out. Prefer a `good` `fix`; otherwise use this if it's
+        /// newer than the fix.
+        networkLocation: NetworkLocation
     }
 
     errors: [
@@ -344,11 +351,26 @@ enum GpsFixMode {
     THREE_D = "3d"
 }
 
+/// How far a GPS fix can be trusted (LLD 18, section 4), by the satellites behind it: `good`
+/// needs at least 4 satellites in the fix with a strong signal (25 dB-Hz by default), at least
+/// half of the fix's satellites that strong, and HDOP at most 2 (the device's settings can
+/// change these). A receiver behind a window can report confident 3D fixes that wander by
+/// hundreds of metres; those are `poor`.
+enum GpsFixQuality {
+    GOOD = "good"
+
+    POOR = "poor"
+}
+
 /// A fix. Every member but `mode` is absent when the mode is none, and any the receiver didn't
 /// report is absent too.
 structure GpsFix {
     @required
     mode: GpsFixMode
+
+    /// The fix's quality, judged on the device. Absent from devices that don't judge it
+    /// (Helios before the LLD 18 release) and when the mode is none.
+    quality: GpsFixQuality
 
     /// The fix's time, from the satellites (UTC).
     time: DateTime
@@ -422,6 +444,51 @@ structure GpsConfiguredReceiver {
 
     /// Why gpsd didn't take it.
     error: String
+}
+
+enum NetworkLocationResult {
+    /// The provider placed the device.
+    FOUND = "found"
+
+    /// The provider knows none of the access points or beacons sent (its coverage is thin in
+    /// many places). No guess from the IP address is ever used.
+    NOT_FOUND = "not_found"
+}
+
+/// A position the cloud looked up from a device's scan of nearby Wi-Fi access points and
+/// Bluetooth beacons (LLD 18, section 5). **This is the device's location**, as a fix is: keep
+/// it out of logs and anything shared.
+structure NetworkLocation {
+    @required
+    result: NetworkLocationResult
+
+    /// Degrees north (WGS 84), when found.
+    latitude: Double
+
+    /// Degrees east (WGS 84), when found.
+    longitude: Double
+
+    /// The provider's accuracy radius, metres, when found.
+    @range(min: 0)
+    accuracyM: Double
+
+    /// When the device scanned (its clock).
+    @required
+    scannedAt: DateTime
+
+    /// How many Wi-Fi access points the device sent.
+    @required
+    @range(min: 0)
+    wifiAccessPoints: Integer
+
+    /// How many Bluetooth beacons the device sent.
+    @required
+    @range(min: 0)
+    bluetoothBeacons: Integer
+
+    /// Who answered, for example `beacondb`.
+    @required
+    provider: String
 }
 
 // --- Uplinks ----------------------------------------------------------------------------------

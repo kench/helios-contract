@@ -33,7 +33,7 @@ model/
   control-metrics.smithy  control API: a stream's metrics sessions and windows (LLD 15)
   control-locations.smithy  control API: a device's location history (LLD 17)
   device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz, net shaping (not an HTTP API)
-  events.smithy      device events: stream.metrics (MQTT, not an HTTP API)
+  events.smithy      device events: stream.metrics, gps.network_scan (MQTT, not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
 test-vectors/
   challenge-v1.json  challenge message, digest and signature vectors (TEST KEY ONLY)
@@ -44,6 +44,7 @@ test-vectors/
   shaping-commands-v1.json valid and invalid arguments of the net shaping command
   control-reports-v1.json  a device's reports in, the Control API's read responses out
   stream-events-v1.json    valid and invalid stream.metrics messages, topic and envelope
+  gps-events-v1.json       valid and invalid gps.network_scan messages (made-up addresses only)
 scripts/
   generate_challenge_vectors.py   regenerates challenge-v1.json
   check_command_vectors.py        checks the command vectors against a reference reading of the model
@@ -142,7 +143,10 @@ AWS ones. In practice that means:
 - `GetDeviceLocation` reads the `gps` shadow (LLD 10): the current fix (or the last one while
   there's none), receivers and satellites. **It returns the device's exact position**, which
   the device reports by design, to anyone allowed to call the Control API; implementations
-  mustn't log positions.
+  mustn't log positions. Since LLD 18 a fix has a `quality` (`good` or `poor`, judged on the
+  device from its satellites' signals and HDOP), and `networkLocation` is the cloud's latest
+  lookup of the device's Wi-Fi and Bluetooth scan (`found` with a position and accuracy, or
+  `not_found`).
 - `GetDeviceUplinks` reads the `net` and `stream` shadows (LLD 3): each interface, its public
   IPv4 check, and whether each SRTLA bond has it bonded or in standby. Public addresses are
   personal data: returned only with `?includePublicAddresses=true`, never logged.
@@ -165,6 +169,11 @@ AWS ones. In practice that means:
   `helios/<thing>/evt/<module>`, snake_case like the commands. The first
   is `stream.metrics` (LLD 15): one 10 s window of a live stream's encoder, output and per-link
   figures, under 5 KB, with links named by interface and never by address.
+- `gps.network_scan` (LLD 18) on `helios/<thing>/evt/gps`: the Wi-Fi access points and
+  Bluetooth beacons a device hears (at most 20 of each, strongest first, addresses and signals
+  only, never a network's name), sent while it has no `good` GPS fix. The device leaves out
+  `_nomap` networks, locally administered Wi-Fi addresses, random private Bluetooth addresses
+  and its own interfaces. A scan locates the device like a fix: never log one.
 - `ListStreamSessions` and `GetStreamMetrics` (`control-metrics.smithy`) read what the cloud
   kept from those events (session summaries 28 days, windows 14), so they work while the
   device is offline. `GetStreamMetrics` takes `afterSeq` (only newer windows, to follow a live
@@ -173,7 +182,8 @@ AWS ones. In practice that means:
 - `ListDeviceLocations` (`control-locations.smithy`) reads the location history the cloud keeps
   from the `gps` shadow's updates (LLD 17): each 2D or 3D fix, newest first, 30 days from when
   it was received, between `startTime` and `endTime`. Like `GetDeviceLocation` it returns exact
-  positions; `DeleteDevice` deletes a device's history.
+  positions; `DeleteDevice` deletes a device's history. Each record's `source` says whether it
+  came from the GPS or the network lookup (LLD 18); older rows have none and are GPS.
 
 ## Building
 
@@ -271,7 +281,7 @@ them. They are run by the consumers: `helios-cloud` against its Java implementat
 - [x] Fix any validator findings from the first CI run of `smithy build`.
 - [x] CI: run `smithy build`, check the challenge vectors, and attach the OpenAPI outputs to
       each tagged release.
-- [ ] Add the MQTT message shapes from LLD 2 (events: `stream.metrics` so far, in `events.smithy`).
+- [ ] Add the MQTT message shapes from LLD 2 (events: `stream.metrics` and `gps.network_scan` so far, in `events.smithy`).
 
 ## License
 
