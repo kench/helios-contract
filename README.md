@@ -31,6 +31,7 @@ model/
   admin.smithy       admin API: the Device resource and its operations
   control.smithy     control API: devices, their inputs, profiles, location and uplinks, and the Stream and Camera resources
   control-metrics.smithy  control API: a stream's metrics sessions and windows (LLD 15)
+  control-locations.smithy  control API: a device's location history (LLD 17)
   device.smithy      device commands: stream start, stop, update and status, display idle, power, ptz, net shaping (not an HTTP API)
   events.smithy      device events: stream.metrics (MQTT, not an HTTP API)
 smithy-build.json    build config: OpenAPI 3.1 output for each service
@@ -169,6 +170,10 @@ AWS ones. In practice that means:
   device is offline. `GetStreamMetrics` takes `afterSeq` (only newer windows, to follow a live
   session) and `step` (`10s`, `1m`, `5m`: windows merged into buckets, the lowest minimum, the
   highest maximum and averages weighted by samples).
+- `ListDeviceLocations` (`control-locations.smithy`) reads the location history the cloud keeps
+  from the `gps` shadow's updates (LLD 17): each 2D or 3D fix, newest first, 30 days from when
+  it was received, between `startTime` and `endTime`. Like `GetDeviceLocation` it returns exact
+  positions; `DeleteDevice` deletes a device's history.
 
 ## Building
 
