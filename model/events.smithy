@@ -8,8 +8,9 @@ use tv.kenley.helios.control#MetricsTransport
 use tv.kenley.helios.control#StreamId
 use tv.kenley.helios.control#StreamSessionId
 use tv.kenley.helios.contract#DateTime
+use tv.kenley.helios.contract#MacAddress
 
-/// The events a device publishes to the cloud (LLD 15; HLD section 7.1). Not an HTTP API: each
+/// The events a device publishes to the cloud (LLD 15, LLD 18; HLD section 7.1). Not an HTTP API: each
 /// operation is one event type, published with QoS 1 to `helios/<thing>/evt/<module>` in
 /// Helios's envelope `{"v", "id", "correlation_id", "ts", "thing", "module", "type", "payload"}`,
 /// with the input below as `payload`. `correlation_id` is a command's ID on a response; on an
@@ -18,11 +19,83 @@ use tv.kenley.helios.contract#DateTime
 /// Field names are snake_case, as Helios's shadows and commands use. Receivers ignore members
 /// they don't know, so new optional members can be added within `v` 1.
 service HeliosDeviceEvents {
-    version: "2026-12-28"
+    version: "2027-01-01"
     operations: [
         StreamMetrics
+        NetworkScan
     ]
 }
+
+// --- gps -----------------------------------------------------------------------------------
+
+/// `gps.network_scan` on `helios/<thing>/evt/gps` (LLD 18, section 5.1): the Wi-Fi access points
+/// and Bluetooth beacons a device can hear, for the cloud to look its position up. Sent only by
+/// a device with the network position on, only while it has no `good` GPS fix, at most every 15
+/// minutes (sooner when the strongest access points change a lot), and only while connected.
+///
+/// **A scan locates the device as precisely as a fix.** Never log it, and keep it out of
+/// anything shared. Before sending, the device leaves out: networks whose name ends in `_nomap`
+/// (the opt-out convention), Wi-Fi access points with a locally administered address (hotspots,
+/// extra networks: their addresses aren't fixed), Bluetooth devices with a random private
+/// address (phones, watches), and its own interfaces. It sends at most the 20 strongest of each,
+/// and never a network's name.
+operation NetworkScan {
+    input: NetworkScanEvent
+}
+
+structure NetworkScanEvent {
+    /// When the scan ended (the device's clock).
+    @required
+    scanned_at: DateTime
+
+    /// Strongest first. Empty when none is left after filtering.
+    @required
+    wifi: WifiAccessPointList
+
+    /// Strongest first. Empty when none is left, or the device doesn't scan Bluetooth.
+    @required
+    bluetooth: BluetoothBeaconList
+}
+
+@length(max: 20)
+list WifiAccessPointList {
+    member: WifiAccessPoint
+}
+
+structure WifiAccessPoint {
+    /// The access point's address (BSSID): universally administered, so the second-lowest bit of
+    /// the first byte is clear.
+    @required
+    bssid: MacAddress
+
+    @required
+    signal_dbm: SignalDbm
+
+    @range(min: 2400, max: 7125)
+    frequency_mhz: Integer
+
+    @range(min: 1, max: 233)
+    channel: Integer
+}
+
+@length(max: 20)
+list BluetoothBeaconList {
+    member: BluetoothBeacon
+}
+
+structure BluetoothBeacon {
+    /// The device's address: public, or random static (a random static address sets the two
+    /// top bits, so it looks locally administered; a private one is never sent).
+    @required
+    address: MacAddress
+
+    @required
+    signal_dbm: SignalDbm
+}
+
+/// Received signal strength, dBm.
+@range(min: -127, max: 0)
+integer SignalDbm
 
 // --- stream --------------------------------------------------------------------------------
 

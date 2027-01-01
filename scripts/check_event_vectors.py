@@ -6,8 +6,9 @@ Each case is one MQTT message as a device publishes it: its topic and the envelo
 `{"v", "id", "correlation_id", "ts", "thing", "module", "type", "payload"}` (`correlation_id`
 null or absent on an event), with the payload one of
 HeliosDeviceEvents' inputs. The reference covers what the model says (required members, no
-unknown members, ranges, patterns, the link limit) and the 5 KB message budget (LLD 15,
-section 4.3). Receivers ignore unknown members in practice; the vectors pin what devices send,
+unknown members, ranges, patterns, the link and scan limits, and for a scan: no locally
+administered Wi-Fi address, no address twice, strongest first) and the 5 KB message budget
+(LLD 15, section 4.3). Receivers ignore unknown members in practice; the vectors pin what devices send,
 so here they're refused.
 """
 
@@ -169,7 +170,51 @@ def stream_metrics(value):
     output(value["output"])
 
 
-EVENTS = {("stream", "stream.metrics"): stream_metrics}
+MAC = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
+
+
+def signal(value):
+    integer(value, -127, 0)
+
+
+def wifi_access_point(value):
+    members(value, ("bssid", "signal_dbm", "frequency_mhz", "channel"), ("bssid", "signal_dbm"))
+    string(value["bssid"], MAC)
+    # A locally administered address (hotspots, extra networks) isn't fixed: never sent.
+    require(not int(value["bssid"][:2], 16) & 0x02, f"{value['bssid']} is locally administered")
+    signal(value["signal_dbm"])
+    optional(value, "frequency_mhz", integer, 2400, 7125)
+    optional(value, "channel", integer, 1, 233)
+
+
+def bluetooth_beacon(value):
+    members(value, ("address", "signal_dbm"), ("address", "signal_dbm"))
+    string(value["address"], MAC)
+    signal(value["signal_dbm"])
+
+
+def strongest_first(entries, check, key):
+    require(isinstance(entries, list), "not a list")
+    require(len(entries) <= 20, f"{len(entries)} entries, at most 20")
+    for entry in entries:
+        check(entry)
+    addresses = [entry[key] for entry in entries]
+    require(len(addresses) == len(set(addresses)), "an address is listed twice")
+    signals = [entry["signal_dbm"] for entry in entries]
+    require(signals == sorted(signals, reverse=True), "not strongest first")
+
+
+def network_scan(value):
+    members(value, ("scanned_at", "wifi", "bluetooth"), ("scanned_at", "wifi", "bluetooth"))
+    date_time(value["scanned_at"])
+    strongest_first(value["wifi"], wifi_access_point, "bssid")
+    strongest_first(value["bluetooth"], bluetooth_beacon, "address")
+
+
+EVENTS = {
+    ("stream", "stream.metrics"): stream_metrics,
+    ("gps", "gps.network_scan"): network_scan,
+}
 
 
 def message(topic, envelope):

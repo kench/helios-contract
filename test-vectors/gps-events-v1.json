@@ -1,0 +1,757 @@
+{
+  "description": "gps.network_scan events (model/events.smithy, HeliosDeviceEvents; LLD 18) as a device publishes them: the MQTT topic and the envelope with the scan as `payload`. Helios must only send valid cases, and the cloud's geolocation Lambda must accept every valid case and drop every invalid one (logged without the addresses, not retried). The thing name is an example, the message ID a fixed ULID, and every address is made up (00:00:5e:00:53:xx is the documentation range, RFC 7042); never put a real scan here.",
+  "cases": [
+    {
+      "name": "wifi and bluetooth",
+      "valid": true,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ],
+          "bluetooth": [
+            {
+              "address": "00:00:5e:00:53:a1",
+              "signal_dbm": -60
+            },
+            {
+              "address": "c0:00:5e:00:53:a2",
+              "signal_dbm": -75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wifi only, no frequency or channel",
+      "valid": true,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:10",
+              "signal_dbm": -70
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "nothing left after filtering",
+      "valid": true,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "twenty access points",
+      "valid": true,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:54:00",
+              "signal_dbm": -40
+            },
+            {
+              "bssid": "00:00:5e:00:54:01",
+              "signal_dbm": -41
+            },
+            {
+              "bssid": "00:00:5e:00:54:02",
+              "signal_dbm": -42
+            },
+            {
+              "bssid": "00:00:5e:00:54:03",
+              "signal_dbm": -43
+            },
+            {
+              "bssid": "00:00:5e:00:54:04",
+              "signal_dbm": -44
+            },
+            {
+              "bssid": "00:00:5e:00:54:05",
+              "signal_dbm": -45
+            },
+            {
+              "bssid": "00:00:5e:00:54:06",
+              "signal_dbm": -46
+            },
+            {
+              "bssid": "00:00:5e:00:54:07",
+              "signal_dbm": -47
+            },
+            {
+              "bssid": "00:00:5e:00:54:08",
+              "signal_dbm": -48
+            },
+            {
+              "bssid": "00:00:5e:00:54:09",
+              "signal_dbm": -49
+            },
+            {
+              "bssid": "00:00:5e:00:54:0a",
+              "signal_dbm": -50
+            },
+            {
+              "bssid": "00:00:5e:00:54:0b",
+              "signal_dbm": -51
+            },
+            {
+              "bssid": "00:00:5e:00:54:0c",
+              "signal_dbm": -52
+            },
+            {
+              "bssid": "00:00:5e:00:54:0d",
+              "signal_dbm": -53
+            },
+            {
+              "bssid": "00:00:5e:00:54:0e",
+              "signal_dbm": -54
+            },
+            {
+              "bssid": "00:00:5e:00:54:0f",
+              "signal_dbm": -55
+            },
+            {
+              "bssid": "00:00:5e:00:54:10",
+              "signal_dbm": -56
+            },
+            {
+              "bssid": "00:00:5e:00:54:11",
+              "signal_dbm": -57
+            },
+            {
+              "bssid": "00:00:5e:00:54:12",
+              "signal_dbm": -58
+            },
+            {
+              "bssid": "00:00:5e:00:54:13",
+              "signal_dbm": -59
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "twenty-one access points",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:54:00",
+              "signal_dbm": -40
+            },
+            {
+              "bssid": "00:00:5e:00:54:01",
+              "signal_dbm": -41
+            },
+            {
+              "bssid": "00:00:5e:00:54:02",
+              "signal_dbm": -42
+            },
+            {
+              "bssid": "00:00:5e:00:54:03",
+              "signal_dbm": -43
+            },
+            {
+              "bssid": "00:00:5e:00:54:04",
+              "signal_dbm": -44
+            },
+            {
+              "bssid": "00:00:5e:00:54:05",
+              "signal_dbm": -45
+            },
+            {
+              "bssid": "00:00:5e:00:54:06",
+              "signal_dbm": -46
+            },
+            {
+              "bssid": "00:00:5e:00:54:07",
+              "signal_dbm": -47
+            },
+            {
+              "bssid": "00:00:5e:00:54:08",
+              "signal_dbm": -48
+            },
+            {
+              "bssid": "00:00:5e:00:54:09",
+              "signal_dbm": -49
+            },
+            {
+              "bssid": "00:00:5e:00:54:0a",
+              "signal_dbm": -50
+            },
+            {
+              "bssid": "00:00:5e:00:54:0b",
+              "signal_dbm": -51
+            },
+            {
+              "bssid": "00:00:5e:00:54:0c",
+              "signal_dbm": -52
+            },
+            {
+              "bssid": "00:00:5e:00:54:0d",
+              "signal_dbm": -53
+            },
+            {
+              "bssid": "00:00:5e:00:54:0e",
+              "signal_dbm": -54
+            },
+            {
+              "bssid": "00:00:5e:00:54:0f",
+              "signal_dbm": -55
+            },
+            {
+              "bssid": "00:00:5e:00:54:10",
+              "signal_dbm": -56
+            },
+            {
+              "bssid": "00:00:5e:00:54:11",
+              "signal_dbm": -57
+            },
+            {
+              "bssid": "00:00:5e:00:54:12",
+              "signal_dbm": -58
+            },
+            {
+              "bssid": "00:00:5e:00:54:13",
+              "signal_dbm": -59
+            },
+            {
+              "bssid": "00:00:5e:00:55:01",
+              "signal_dbm": -90
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "a locally administered access point",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "02:00:5e:00:53:01",
+              "signal_dbm": -50
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "an SSID is never sent",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -50,
+              "ssid": "home"
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "not strongest first",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "an access point twice",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -80,
+              "frequency_mhz": 2437,
+              "channel": 6
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "uppercase address",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5E:00:53:01",
+              "signal_dbm": -50
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "signal above 0 dBm",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": 3
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "frequency out of range",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -50,
+              "frequency_mhz": 900
+            }
+          ],
+          "bluetooth": []
+        }
+      }
+    },
+    {
+      "name": "no bluetooth member",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no scan time",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ],
+          "bluetooth": [
+            {
+              "address": "00:00:5e:00:53:a1",
+              "signal_dbm": -60
+            },
+            {
+              "address": "c0:00:5e:00:53:a2",
+              "signal_dbm": -75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scan time not UTC",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T12:00:04-08:00",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ],
+          "bluetooth": [
+            {
+              "address": "00:00:5e:00:53:a1",
+              "signal_dbm": -60
+            },
+            {
+              "address": "c0:00:5e:00:53:a2",
+              "signal_dbm": -75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "on the stream topic",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/stream",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": null,
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ],
+          "bluetooth": [
+            {
+              "address": "00:00:5e:00:53:a1",
+              "signal_dbm": -60
+            },
+            {
+              "address": "c0:00:5e:00:53:a2",
+              "signal_dbm": -75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "with a correlation ID",
+      "valid": false,
+      "topic": "helios/t-01JD5VY2K7M9Q4R6T8V0X2Z4B6/evt/gps",
+      "message": {
+        "v": 1,
+        "id": "01JDA0000000000000000000G1",
+        "correlation_id": "01JDA0000000000000000000C1",
+        "ts": "2027-01-01T20:00:05.120Z",
+        "thing": "t-01JD5VY2K7M9Q4R6T8V0X2Z4B6",
+        "module": "gps",
+        "type": "gps.network_scan",
+        "payload": {
+          "scanned_at": "2027-01-01T20:00:04.800Z",
+          "wifi": [
+            {
+              "bssid": "00:00:5e:00:53:01",
+              "signal_dbm": -51,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:02",
+              "signal_dbm": -54,
+              "frequency_mhz": 5180,
+              "channel": 36
+            },
+            {
+              "bssid": "00:00:5e:00:53:03",
+              "signal_dbm": -57,
+              "frequency_mhz": 2437,
+              "channel": 6
+            },
+            {
+              "bssid": "00:00:5e:00:53:04",
+              "signal_dbm": -60,
+              "frequency_mhz": 5180,
+              "channel": 36
+            }
+          ],
+          "bluetooth": [
+            {
+              "address": "00:00:5e:00:53:a1",
+              "signal_dbm": -60
+            },
+            {
+              "address": "c0:00:5e:00:53:a2",
+              "signal_dbm": -75
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
