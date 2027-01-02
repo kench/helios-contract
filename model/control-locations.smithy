@@ -26,6 +26,7 @@ use tv.kenley.helios.contract#DeviceNotFound
 @readonly
 @paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "locations")
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/locations", code: 200)
+@operationGroup(group: "location.view")
 operation ListDeviceLocations {
     input := {
         @required

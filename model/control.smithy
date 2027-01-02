@@ -1,5 +1,19 @@
 $version: "2"
 
+// Every Control operation names the group a token's caller needs for it (Helios LLD 16,
+// section 13), so helios-cloud can read its access rules from this model.
+metadata validators = [
+    {
+        name: "EmitEachSelector"
+        id: "MissingOperationGroup"
+        severity: "DANGER"
+        message: "Every Control API operation needs @operationGroup"
+        configuration: {
+            selector: "service[id=tv.kenley.helios.control#HeliosControl] ~> operation :not([trait|tv.kenley.helios.control#operationGroup])"
+        }
+    }
+]
+
 namespace tv.kenley.helios.control
 
 use aws.auth#sigv4
@@ -13,6 +27,7 @@ use tv.kenley.helios.contract#DeviceNotFound
 use tv.kenley.helios.contract#DeviceRole
 use tv.kenley.helios.contract#DeviceStatus
 use tv.kenley.helios.contract#InternalError
+use tv.kenley.helios.contract#OperationGroup
 use tv.kenley.helios.contract#RateLimited
 use tv.kenley.helios.contract#ThingName
 
@@ -21,11 +36,12 @@ use tv.kenley.helios.contract#ThingName
 /// /v1/control. Authenticated with AWS IAM (SigV4, API Gateway): callers assume helios-operator.
 ///
 /// Browsers call the same operations with access tokens from the identity provider instead
-/// (Helios LLD 16). A token's caller may use a device when one of their teams has the level the
-/// operation needs on it (SetDeviceAccess in the admin API): `read` for reads, `write` for
-/// changes. A device they can't read is DeviceNotFound, so its existence isn't confirmed;
-/// one they can read but not change is AccessDenied. ListDevices lists only the devices they
-/// can read, so a page may hold fewer than maxResults. IAM callers may use every device.
+/// (Helios LLD 16). A token's caller may use a device when one of their teams has the group the
+/// operation needs on it (its @operationGroup; SetDeviceGroups in the admin API), or the level
+/// (SetDeviceAccess): `read` stands for every view group, `write` for every group. A device
+/// they can't see is DeviceNotFound, so its existence isn't confirmed; one they can see but not
+/// use this way is AccessDenied. ListDevices lists only the devices they can see, so a page
+/// may hold fewer than maxResults. IAM callers may use every device.
 ///
 /// Changes are commands to the device (HeliosDeviceCommands; the page "Helios - State
 /// Management: Tenets and Practices"): the device must be online, applies a change whole or not
@@ -50,6 +66,14 @@ service HeliosControl {
         InternalError
         AccessDenied
     ]
+}
+
+/// The operation group (OperationGroup) a token's caller needs on the device for this operation
+/// (Helios LLD 16, section 13). IAM callers aren't checked.
+@trait(selector: "operation")
+structure operationGroup {
+    @required
+    group: OperationGroup
 }
 
 resource Device {
@@ -118,6 +142,7 @@ resource Stream {
 @readonly
 @paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "devices")
 @http(method: "GET", uri: "/v1/control/devices", code: 200)
+@operationGroup(group: "device.view")
 operation ListDevices {
     input := {
         @httpQuery("nextToken")
@@ -140,6 +165,7 @@ operation ListDevices {
 /// its DSM version and model.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}", code: 200)
+@operationGroup(group: "device.view")
 operation GetDevice {
     input := {
         @required
@@ -189,6 +215,7 @@ operation GetDevice {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/name", code: 200)
+@operationGroup(group: "device.configure")
 operation SetDeviceName {
     input := {
         @required
@@ -214,6 +241,7 @@ operation SetDeviceName {
 /// the device doesn't have succeeds.
 @idempotent
 @http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/name", code: 200)
+@operationGroup(group: "device.configure")
 operation DeleteDeviceName {
     input := {
         @required
@@ -236,6 +264,7 @@ operation DeleteDeviceName {
 /// devices, its RTMP ingest keys and the test pattern.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/inputs", code: 200)
+@operationGroup(group: "device.view")
 operation ListInputs {
     input := {
         @required
@@ -260,6 +289,7 @@ operation ListInputs {
 /// Lists the encoding profiles defined on the device, which a stream can be switched between.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/profiles", code: 200)
+@operationGroup(group: "device.view")
 operation ListProfiles {
     input := {
         @required
@@ -286,6 +316,7 @@ operation ListProfiles {
 /// Keep positions out of logs, tickets and anything shared.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/location", code: 200)
+@operationGroup(group: "location.view")
 operation GetDeviceLocation {
     input := {
         @required
@@ -506,6 +537,7 @@ structure NetworkLocation {
 /// mustn't log public addresses.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/uplinks", code: 200)
+@operationGroup(group: "network.view")
 operation GetDeviceUplinks {
     input := {
         @required
@@ -657,6 +689,7 @@ enum UplinkBondingState {
 /// GetDeviceUplinks.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+@operationGroup(group: "network.view")
 operation GetUplinkShaping {
     input := {
         @required
@@ -763,6 +796,7 @@ operation GetUplinkShaping {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+@operationGroup(group: "network.configure")
 operation PutUplinkShaping {
     input := {
         @required
@@ -806,6 +840,7 @@ operation PutUplinkShaping {
 /// must be online, as for PutUplinkShaping.
 @idempotent
 @http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/shaping", code: 200)
+@operationGroup(group: "network.configure")
 operation ResetUplinkShaping {
     input := {
         @required
@@ -1006,6 +1041,7 @@ structure ShapingClassStats {
 /// shadow). Passphrases are never reported or returned.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/wifi/networks", code: 200)
+@operationGroup(group: "network.view")
 operation ListWifiNetworks {
     input := {
         @required
@@ -1082,6 +1118,7 @@ operation ListWifiNetworks {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/wifi/networks", code: 200)
+@operationGroup(group: "network.configure")
 operation SetWifiNetwork {
     input := {
         @required
@@ -1130,6 +1167,7 @@ operation SetWifiNetwork {
     }
 ])
 @http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/wifi/networks", code: 200)
+@operationGroup(group: "network.configure")
 operation DeleteWifiNetwork {
     input := {
         @required
@@ -1163,6 +1201,7 @@ operation DeleteWifiNetwork {
 /// Management credentials are never reported or returned: `security` says only whether one is set.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+@operationGroup(group: "network.view")
 operation ListHotspots {
     input := {
         @required
@@ -1252,6 +1291,7 @@ operation ListHotspots {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+@operationGroup(group: "network.configure")
 operation SetHotspot {
     input := {
         @required
@@ -1317,6 +1357,7 @@ operation SetHotspot {
     }
 ])
 @http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+@operationGroup(group: "network.configure")
 operation DeleteHotspot {
     input := {
         @required
@@ -1372,6 +1413,7 @@ operation DeleteHotspot {
     }
 ])
 @http(method: "POST", uri: "/v1/control/devices/{deviceId}/reboot", code: 202)
+@operationGroup(group: "device.power")
 operation RebootDevice {
     input: DevicePowerInput
 
@@ -1388,6 +1430,7 @@ operation RebootDevice {
 /// as RebootDevice does but without coming back: someone has to turn it on again by hand, so
 /// clients ask the person first. The same refusal, timing and retry advice as RebootDevice.
 @http(method: "POST", uri: "/v1/control/devices/{deviceId}/power-off", code: 202)
+@operationGroup(group: "device.power")
 operation PowerOffDevice {
     input: DevicePowerInput
 
@@ -1430,6 +1473,7 @@ enum DevicePowerAction {
 /// Lists the cameras the device controls, as it last reported them (in its `ptz` shadow).
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/cameras", code: 200)
+@operationGroup(group: "camera.view")
 operation ListCameras {
     input := {
         @required
@@ -1484,6 +1528,7 @@ operation ListCameras {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}", code: 200)
+@operationGroup(group: "camera.configure")
 operation PutCamera {
     input := {
         @required
@@ -1523,6 +1568,7 @@ operation PutCamera {
 /// is left as it is. The device must be online, as for PutCamera.
 @idempotent
 @http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}", code: 200)
+@operationGroup(group: "camera.configure")
 operation DeleteCamera {
     input := {
         @required
@@ -1572,6 +1618,7 @@ operation DeleteCamera {
     uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/recall"
     code: 200
 )
+@operationGroup(group: "camera.operate")
 operation RecallCameraPreset {
     input: CameraPresetInput
 
@@ -1595,6 +1642,7 @@ operation RecallCameraPreset {
     uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/presets/{preset}/save"
     code: 200
 )
+@operationGroup(group: "camera.configure")
 operation SaveCameraPreset {
     input: CameraPresetInput
 
@@ -1612,6 +1660,7 @@ operation SaveCameraPreset {
 /// Helios's ptz.home; VISCA's pan-tilt home). As RecallCameraPreset: the answer comes once the
 /// camera has acknowledged it, and clients ask the person first.
 @http(method: "POST", uri: "/v1/control/devices/{deviceId}/cameras/{cameraId}/home", code: 200)
+@operationGroup(group: "camera.operate")
 operation HomeCamera {
     input := {
         @required
@@ -1659,6 +1708,7 @@ structure CameraCommandOutput {
 /// Lists a device's streams, desired and reported.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/streams", code: 200)
+@operationGroup(group: "stream.view")
 operation ListStreams {
     input := {
         @required
@@ -1683,6 +1733,7 @@ operation ListStreams {
 /// Gets one stream, desired and reported.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/streams/{streamId}", code: 200)
+@operationGroup(group: "stream.view")
 operation GetStream {
     input := {
         @required
@@ -1710,6 +1761,7 @@ operation GetStream {
 /// `waiting_for_input`; going on air takes a few seconds more.
 @idempotent
 @http(method: "POST", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/start", code: 202)
+@operationGroup(group: "stream.operate")
 operation StartStream {
     input := {
         @required
@@ -1736,6 +1788,7 @@ operation StartStream {
 /// Sets a stream stopped (helios-stream-stop-v1). Idempotent.
 @idempotent
 @http(method: "POST", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/stop", code: 202)
+@operationGroup(group: "stream.operate")
 operation StopStream {
     input := {
         @required
@@ -1813,6 +1866,7 @@ operation StopStream {
     }
 ])
 @http(method: "PATCH", uri: "/v1/control/devices/{deviceId}/streams/{streamId}", code: 202)
+@operationGroup(group: "stream.configure")
 operation UpdateStream {
     input := {
         @required
@@ -1880,6 +1934,7 @@ operation UpdateStream {
     }
 ])
 @http(method: "PUT", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/destination", code: 202)
+@operationGroup(group: "stream.route")
 operation SetStreamDestination {
     input := {
         @required
@@ -1924,6 +1979,7 @@ operation SetStreamDestination {
 /// lines. Fails with DeviceUnreachable if the device doesn't answer in time.
 @readonly
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/status", code: 200)
+@operationGroup(group: "stream.view")
 operation GetStreamStatus {
     input := {
         @required

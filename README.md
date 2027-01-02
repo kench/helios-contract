@@ -74,11 +74,13 @@ AWS ones. In practice that means:
   API has no authentication. All three are served by one API Gateway REST API, under
   `/v1/device`, `/v1/admin` and `/v1/control`.
 - Browsers call the control API with access tokens from the identity provider instead (Helios
-  LLD 16). A token's caller may use a device when one of their teams has the level the
-  operation needs on it, set with the admin API's `SetDeviceAccess` (`read` or `write`; `write`
-  implies `read`). A device they can't read is `DeviceNotFound` (404); one they can read but not
-  change is `AccessDenied` (403); `ListDevices` lists only what they can read, so a page may hold
-  fewer than `maxResults`.
+  LLD 16). Each control operation names the operation group it needs (`@operationGroup`). A
+  token's caller may use a device when one of their teams has that group on it, set with the
+  admin API's `SetDeviceGroups`, or a level that stands for it, set with `SetDeviceAccess`
+  (`read`: every view group; `write`: every group). Any group makes the device visible. A device
+  they can't see is `DeviceNotFound` (404); one they can see but not use this way is
+  `AccessDenied` (403); `ListDevices` lists only what they can see, so a page may hold fewer
+  than `maxResults`.
 - Control API changes (`StartStream`, `StopStream`, `UpdateStream`, `SetStreamDestination`)
   write the device's `stream` shadow and return 202: the device applies them when it can and
   reports the result in `GetStream` (`pending`, `rejected`). They take an optional
