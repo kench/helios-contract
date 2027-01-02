@@ -34,6 +34,7 @@ resource Device {
     operations: [
         SetDeviceStatus
         SetDeviceAccess
+        SetDeviceGroups
         SetDevicePin
         PutChallengeKey
         DeleteChallengeKey
@@ -241,6 +242,33 @@ operation SetDeviceAccess {
     ]
 }
 
+/// Replaces which operation groups each team has on the device through the Control API with
+/// tokens (Helios LLD 16, section 13): each team in `groups` gets those groups, and every other
+/// team loses the groups it had. `access` levels aren't changed: a team's groups are those set
+/// here plus those its level stands for (`read`: every view group; `write`: every group). An
+/// empty map removes every team's groups. IAM callers of the Control API aren't affected.
+@idempotent
+@http(method: "PUT", uri: "/v1/admin/devices/{deviceId}/groups", code: 200)
+operation SetDeviceGroups {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        groups: DeviceGroups
+    }
+
+    output := {
+        @required
+        device: DeviceDescription
+    }
+
+    errors: [
+        DeviceNotFound
+    ]
+}
+
 /// Replaces the stored PIN. Change the PIN on the device's token first, then
 /// call this. If the order is wrong, the device spends one PIN try and stops.
 @idempotent
@@ -340,6 +368,20 @@ map DeviceAccess {
     value: AccessLevel
 }
 
+/// The operation groups teams have on a device.
+@length(max: 50)
+map DeviceGroups {
+    key: TeamId
+    value: OperationGroupList
+}
+
+/// A team's operation groups on a device, each at most once.
+@length(min: 1, max: 13)
+@uniqueItems
+list OperationGroupList {
+    member: OperationGroup
+}
+
 @length(min: 1, max: 256)
 string StatusReason
 
@@ -432,6 +474,10 @@ structure DeviceDescription {
     /// The teams that may use the device through the Control API with tokens. Absent when
     /// none are set.
     access: DeviceAccess
+
+    /// The operation groups teams have on the device (SetDeviceGroups). Absent when none are
+    /// set.
+    groups: DeviceGroups
 
     lastSeen: LastSeen
 

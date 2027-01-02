@@ -17,6 +17,7 @@ use tv.kenley.helios.contract#DeviceNotFound
 @readonly
 @paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "sessions")
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/sessions", code: 200)
+@operationGroup(group: "stream.view")
 operation ListStreamSessions {
     input := {
         @required
@@ -54,6 +55,7 @@ operation ListStreamSessions {
 @readonly
 @paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "windows")
 @http(method: "GET", uri: "/v1/control/devices/{deviceId}/streams/{streamId}/metrics", code: 200)
+@operationGroup(group: "stream.view")
 operation GetStreamMetrics {
     input := {
         @required

@@ -131,3 +131,51 @@ structure RateLimited {
 structure InternalError {
     message: String
 }
+
+/// What a team may do with a device through the Control API with tokens (Helios LLD 16,
+/// section 13): each Control operation needs one group (its @operationGroup trait). Any group
+/// makes the device visible, so `device.view` never needs setting. Each change group includes
+/// its own view (`stream.*` includes `stream.view`, `camera.*` includes `camera.view`,
+/// `network.configure` includes `network.view`); `location.view` is only ever granted on its
+/// own.
+enum OperationGroup {
+    /// ListDevices, GetDevice, ListInputs, ListProfiles.
+    DEVICE_VIEW = "device.view"
+
+    /// ListStreams, GetStream, GetStreamStatus, ListStreamSessions, GetStreamMetrics.
+    STREAM_VIEW = "stream.view"
+
+    /// ListCameras.
+    CAMERA_VIEW = "camera.view"
+
+    /// GetDeviceUplinks, GetUplinkShaping, ListWifiNetworks, ListHotspots.
+    NETWORK_VIEW = "network.view"
+
+    /// GetDeviceLocation, ListDeviceLocations: the device's exact position and its history.
+    LOCATION_VIEW = "location.view"
+
+    /// StartStream, StopStream: puts a show on or off air.
+    STREAM_OPERATE = "stream.operate"
+
+    /// UpdateStream.
+    STREAM_CONFIGURE = "stream.configure"
+
+    /// SetStreamDestination: sends the video somewhere else.
+    STREAM_ROUTE = "stream.route"
+
+    /// RecallCameraPreset, HomeCamera.
+    CAMERA_OPERATE = "camera.operate"
+
+    /// PutCamera, DeleteCamera, SaveCameraPreset.
+    CAMERA_CONFIGURE = "camera.configure"
+
+    /// PutUplinkShaping, ResetUplinkShaping, SetWifiNetwork, DeleteWifiNetwork, SetHotspot,
+    /// DeleteHotspot: can cut the device off the internet.
+    NETWORK_CONFIGURE = "network.configure"
+
+    /// SetDeviceName, DeleteDeviceName.
+    DEVICE_CONFIGURE = "device.configure"
+
+    /// RebootDevice, PowerOffDevice. After a power-off, someone has to turn the device on by hand.
+    DEVICE_POWER = "device.power"
+}

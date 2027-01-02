@@ -3,7 +3,7 @@
 helios-contract is the Smithy model of the Helios APIs (`restJson1`): the device service
 `HeliosBootstrap` (no auth: Bootstrap, AnswerChallenge), the admin service
 `HeliosBootstrapAdmin` (SigV4: RegisterDevice, GetDevice, SetDeviceStatus, SetDeviceAccess,
-DeleteDevice...),
+SetDeviceGroups, DeleteDevice...),
 and the control service `HeliosControl` (SigV4, namespace `tv.kenley.helios.control`:
 devices, inputs, profiles and streams for operators and agents; HLD section 7.3), plus
 challenge test vectors. The design is the Notion page "Helios - Bootstrap API"; current status in
