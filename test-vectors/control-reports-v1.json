@@ -3142,6 +3142,120 @@
       }
     },
     {
+      "name": "list-hotspots",
+      "request": {
+        "method": "GET",
+        "path": "/v1/control/devices/{deviceId}/cellular/hotspots"
+      },
+      "reported": {
+        "net": {
+          "hotspots": [
+            {
+              "name": "home",
+              "vendor": "glinet",
+              "interface": "eth1",
+              "port": 80,
+              "security": "password",
+              "address": "192.168.8.1",
+              "operator": "Example Mobile",
+              "technology": "5G",
+              "roaming": false,
+              "cell_id": "1110F4016",
+              "plmn": "310-260",
+              "bands": ["n25", "n41"],
+              "nr5g": {
+                "rsrp_dbm": -99,
+                "rsrq_db": -11,
+                "sinr_db": 12
+              }
+            },
+            {
+              "name": "van",
+              "vendor": "fujisoft",
+              "interface": "eth2",
+              "host": "192.168.100.1",
+              "port": 80,
+              "security": "none",
+              "address": "192.168.100.1",
+              "operator": "Example Mobile",
+              "technology": "LTE",
+              "roaming": true,
+              "lte": {
+                "rsrp_dbm": -95,
+                "rsrq_db": -10,
+                "rssi_dbm": -67
+              }
+            },
+            {
+              "name": "garage",
+              "vendor": "netgear",
+              "interface": "eth3",
+              "port": 80,
+              "security": "password",
+              "error": "interface eth3 is not present"
+            },
+            {
+              "vendor": "netgear",
+              "interface": "eth4",
+              "port": 80,
+              "security": "none"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "hotspots": [
+            {
+              "name": "home",
+              "vendor": "glinet",
+              "interface": "eth1",
+              "port": 80,
+              "security": "password",
+              "address": "192.168.8.1",
+              "operator": "Example Mobile",
+              "technology": "5G",
+              "roaming": false,
+              "cellId": "1110F4016",
+              "plmn": "310-260",
+              "bands": ["n25", "n41"],
+              "nr5g": {
+                "rsrpDbm": -99,
+                "rsrqDb": -11,
+                "sinrDb": 12
+              }
+            },
+            {
+              "name": "van",
+              "vendor": "fujisoft",
+              "interface": "eth2",
+              "host": "192.168.100.1",
+              "port": 80,
+              "security": "none",
+              "address": "192.168.100.1",
+              "operator": "Example Mobile",
+              "technology": "LTE",
+              "roaming": true,
+              "lte": {
+                "rsrpDbm": -95,
+                "rsrqDb": -10,
+                "rssiDbm": -67
+              }
+            },
+            {
+              "name": "garage",
+              "vendor": "netgear",
+              "interface": "eth3",
+              "port": 80,
+              "security": "password",
+              "error": "interface eth3 is not present"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "list-wifi-no-wifi",
       "request": {
         "method": "GET",
