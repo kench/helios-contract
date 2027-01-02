@@ -305,9 +305,16 @@ operation DeleteChallengeKey {
     ]
 }
 
+/// What a device is, for operators and audit: it grants nothing. More may be added, so a client
+/// must accept one it doesn't know.
 enum DeviceRole {
     SCANNER = "scanner"
+
     TRANSCODER = "transcoder"
+
+    /// A network router that runs Helios to report its interfaces and addresses, such as the
+    /// GL.iNet Mudi 7 (Helios LLD 19).
+    ROUTER = "router"
 }
 
 enum DeviceStatus {
