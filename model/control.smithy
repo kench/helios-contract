@@ -74,6 +74,9 @@ resource Device {
         ListWifiNetworks
         SetWifiNetwork
         DeleteWifiNetwork
+        ListHotspots
+        SetHotspot
+        DeleteHotspot
         RebootDevice
         PowerOffDevice
     ]
@@ -1148,6 +1151,193 @@ operation DeleteWifiNetwork {
         DeviceNotFound
         DeviceUnreachable
         WifiNetworkRefused
+    ]
+}
+
+// --- Cellular hotspots ----------------------------------------------------------------------
+
+/// Lists the mobile hotspots the device reads cellular signal from, as it last reported them (in
+/// its `net` shadow): each one's configuration merged with its latest reading. A hotspot is a
+/// phone or travel router (Netgear, Fujisoft, GL.iNet) bonded as an uplink; the device polls it
+/// over the LAN for the operator, radio access technology and signal (LLD 3 section 9).
+/// Management credentials are never reported or returned: `security` says only whether one is set.
+@readonly
+@http(method: "GET", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+operation ListHotspots {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+    }
+
+    output := with [DeviceConnection] {
+        @required
+        hotspots: HotspotList
+
+        /// When the device last reported them.
+        reportedAt: DateTime
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceStateUnavailable
+    ]
+}
+
+/// Adds a mobile hotspot for the device to read, or replaces the one with the same name. An AWS
+/// IoT command execution (helios-net-cellular-set, Helios's net.cellular.set), not a shadow
+/// change, because the management credential is a secret a shadow mustn't hold. As for
+/// SetWifiNetwork, the service first seals any credential to the device's key (HPKE, RFC 9180, to
+/// the `secrets_key` in its `helios` shadow, bound to the device and the hotspot's name): AWS only
+/// ever holds ciphertext, only that device can open it, and the service never stores or logs the
+/// plaintext. The device keeps it readable only by root. A hotspot that needs no credential (an
+/// open Fujisoft web interface) is set without one. The device must be online: if it doesn't
+/// answer in time, the call fails with DeviceUnreachable and nothing is changed. The device saves
+/// the hotspot; its `net` shadow then carries the hotspot's latest reading, or an error when it
+/// can't be read. HLD 7.3, LLD 3 section 9.
+@idempotent
+@httpRequestTests([
+    {
+        id: "SetAHotspotWithACredential"
+        documentation: "The credential is in the body, never the path, and the host is optional."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/cellular/hotspots"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "name": "van roof",
+              "vendor": "glinet",
+              "interface": "eth1",
+              "credential": {
+                "username": "root",
+                "secret": "correct horse battery"
+              }
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            name: "van roof"
+            vendor: "glinet"
+            interface: "eth1"
+            credential: { username: "root", secret: "correct horse battery" }
+        }
+    }
+    {
+        id: "SetAHotspotWithAHostOverride"
+        documentation: "A host overrides the auto-detected gateway; an open hotspot needs no credential."
+        protocol: restJson1
+        method: "PUT"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/cellular/hotspots"
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {
+              "name": "fs030w",
+              "vendor": "fujisoft",
+              "interface": "eth2",
+              "host": "192.168.100.1",
+              "port": 80
+            }
+            """
+        bodyMediaType: "application/json"
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            name: "fs030w"
+            vendor: "fujisoft"
+            interface: "eth2"
+            host: "192.168.100.1"
+            port: 80
+        }
+    }
+])
+@http(method: "PUT", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+operation SetHotspot {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        /// The operator-given name that identifies the hotspot and is its key: setting one with a
+        /// name the device already has replaces it.
+        @required
+        name: HotspotName
+
+        @required
+        vendor: HotspotVendor
+
+        /// The uplink interface that currently reaches the hotspot. A hotspot can be moved between
+        /// interfaces under the same name.
+        @required
+        interface: InterfaceName
+
+        /// The hotspot's management address on the LAN. Left out (the usual case) to auto-detect
+        /// it as the interface's current IPv4 default gateway, re-resolved each read so it follows
+        /// DHCP changes and moves. Set it only to override that, for a device whose management
+        /// address isn't its gateway.
+        host: HotspotHost
+
+        /// The web interface's TCP port, or the SSH port for a GL.iNet device. Defaults to 80.
+        port: HotspotPort
+
+        /// The management credential, for a hotspot that needs one to read its details (GL.iNet's
+        /// root SSH, a Netgear admin password). Left out for one that needs none.
+        credential: HotspotCredential
+    }
+
+    output := {
+        /// The hotspot as the device saved it, without any reading yet.
+        @required
+        hotspot: Hotspot
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        HotspotRefused
+    ]
+}
+
+/// Removes a mobile hotspot from the device (an AWS IoT command execution,
+/// helios-net-cellular-remove, Helios's net.cellular.remove). Removing one the device doesn't have
+/// succeeds. The device must be online, as for SetHotspot.
+@idempotent
+@httpRequestTests([
+    {
+        id: "DeleteAHotspotByName"
+        documentation: "The name is a query parameter, so any characters work."
+        protocol: restJson1
+        method: "DELETE"
+        uri: "/v1/control/devices/d-01JD5VY2K7M9Q4R6T8V0X2Z4B6/cellular/hotspots"
+        queryParams: ["name=van%20roof"]
+        params: {
+            deviceId: "d-01JD5VY2K7M9Q4R6T8V0X2Z4B6"
+            name: "van roof"
+        }
+    }
+])
+@http(method: "DELETE", uri: "/v1/control/devices/{deviceId}/cellular/hotspots", code: 200)
+operation DeleteHotspot {
+    input := {
+        @required
+        @httpLabel
+        deviceId: DeviceId
+
+        @required
+        @httpQuery("name")
+        name: HotspotName
+    }
+
+    output := {
+        /// Whether the device had the hotspot.
+        @required
+        removed: Boolean
+    }
+
+    errors: [
+        DeviceNotFound
+        DeviceUnreachable
+        HotspotRefused
     ]
 }
 
@@ -2367,6 +2557,143 @@ list WifiNetworkList {
     member: WifiNetwork
 }
 
+// --- Shapes: cellular hotspots -------------------------------------------------------------
+
+/// A hotspot's operator-given name, which identifies it on the device. 1 to 64 characters, no
+/// control characters.
+@length(min: 1, max: 64)
+@pattern("^[^\\x00-\\x1F\\x7F]+$")
+string HotspotName
+
+/// A hotspot's management address on the LAN: an IP address or host name, no scheme, path, port,
+/// slash or whitespace. 1 to 253 characters.
+@length(min: 1, max: 253)
+@pattern("^[^\\x00-\\x20\\x7F/]+$")
+string HotspotHost
+
+/// The hotspot's management port (the web interface's TCP port, or the SSH port for a GL.iNet
+/// device).
+@range(min: 1, max: 65535)
+integer HotspotPort
+
+/// A management secret (a password, or an SSH password for GL.iNet). Sealed to the device in
+/// transit; never reported or returned.
+@sensitive
+@length(min: 1, max: 1024)
+string HotspotSecret
+
+/// Which adapter the device uses to read a hotspot. New vendors may be added.
+enum HotspotVendor {
+    /// Netgear Nighthawk (M6, M1): the `model.json` web API.
+    NETGEAR = "netgear"
+
+    /// Fujisoft +F FS030W: the `ajax_get.cgi` endpoints. Needs no credential.
+    FUJISOFT = "fujisoft"
+
+    /// GL.iNet (Mudi 7, GL-E5800): `ubus` over SSH. Needs the root SSH credential.
+    GLINET = "glinet"
+}
+
+/// Whether a hotspot has a management credential set. `password` means one is stored (sealed to
+/// the device); the credential itself is never returned.
+enum HotspotSecurity {
+    NONE = "none"
+    PASSWORD = "password"
+}
+
+/// A hotspot's management credential. The secret is sealed to the device in transit; only that
+/// device can open it, and it is never stored or logged in the clear.
+structure HotspotCredential {
+    /// The management user, when the hotspot needs one (GL.iNet's is `root`). Left out when the
+    /// secret alone is enough.
+    username: String
+
+    @required
+    secret: HotspotSecret
+}
+
+/// A cellular signal reading. Each metric is absent when the current radio access technology
+/// doesn't provide it or the device reported a sentinel for it.
+structure CellularSignal {
+    /// Reference Signal Received Power, dBm.
+    rsrpDbm: Integer
+
+    /// Reference Signal Received Quality, dB.
+    rsrqDb: Integer
+
+    /// Signal-to-Interference-plus-Noise Ratio, dB.
+    sinrDb: Integer
+
+    /// Received Signal Strength Indicator, dBm.
+    rssiDbm: Integer
+}
+
+list BandLabelList {
+    member: String
+}
+
+/// A mobile hotspot the device reads cellular signal from: its configuration merged with its
+/// latest reading. The management credential is never included.
+structure Hotspot {
+    @required
+    name: HotspotName
+
+    @required
+    vendor: HotspotVendor
+
+    /// The uplink interface that currently reaches the hotspot.
+    @required
+    interface: InterfaceName
+
+    /// The configured management-address override; absent when the address is auto-detected from
+    /// the interface's default gateway.
+    host: HotspotHost
+
+    @required
+    port: HotspotPort
+
+    /// Whether a management credential is set.
+    @required
+    security: HotspotSecurity
+
+    /// The address actually polled for the latest reading: the `host` override, or the interface's
+    /// auto-detected IPv4 default gateway. Absent before the first read.
+    address: String
+
+    /// The registered operator's display name.
+    operator: String
+
+    /// The radio access technology, as the device names it (for example `5G` or `LTE`).
+    technology: String
+
+    /// Whether the connection is roaming.
+    roaming: Boolean
+
+    /// The serving cell identity, as the device reports it.
+    cellId: String
+
+    /// The operator's PLMN as `MCC-MNC`.
+    plmn: String
+
+    /// The band labels in use (for example `B2`, `n41`).
+    bands: BandLabelList
+
+    /// The LTE (or the connection's primary) signal.
+    lte: CellularSignal
+
+    /// The 5G NR signal, when the device connects over 5G.
+    nr5g: CellularSignal
+
+    /// Why the device couldn't read the hotspot at its last attempt (the interface is absent, has
+    /// no gateway to auto-detect, or the hotspot didn't answer). Absent when the last read
+    /// succeeded.
+    error: String
+}
+
+list HotspotList {
+    member: Hotspot
+}
+
 // --- Shapes: cameras -----------------------------------------------------------------------
 
 /// A camera's ID on its device, chosen when it's added: lowercase letters, digits and hyphens.
@@ -2481,6 +2808,21 @@ structure WifiNetworkRefused {
     /// no_adapter, too_many, invalid_ssid, invalid_passphrase, secret_unreadable (the device
     /// couldn't open the sealed passphrase), no_secrets_key (the device reports no key to seal
     /// it to; nothing was sent), unsupported (its Helios has no Wi-Fi commands) or apply_failed.
+    reason: String
+}
+
+/// The device refused the hotspot change: the name, interface, host or port is invalid, it
+/// already has the most hotspots it keeps (16), it couldn't open the sealed credential, or it
+/// can't take the change at all (no key to seal a credential to, or a Helios without cellular
+/// commands). Nothing changed.
+@error("client")
+@httpError(409)
+structure HotspotRefused {
+    message: String
+
+    /// invalid_name, invalid_interface, invalid_host, invalid_port, too_many, secret_unreadable
+    /// (the device couldn't open the sealed credential), no_secrets_key (the device reports no key
+    /// to seal it to; nothing was sent) or unsupported (its Helios has no cellular commands).
     reason: String
 }
 
